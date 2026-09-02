@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Search, Compass, Bookmark, ClipboardList, User } from 'lucide-react';
+import { Search, Compass, Bookmark, ClipboardList, Forward } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function SidebarNav() {
@@ -8,15 +8,16 @@ export function SidebarNav() {
     { label: 'Discover', href: '/discover', icon: Compass },
     { label: 'Search', href: '/search', icon: Search },
     { label: 'Saved', href: '/saved', icon: Bookmark },
+    { label: 'Skipped', href: '/skipped', icon: Forward },
     { label: 'Applications', href: '/applications', icon: ClipboardList },
   ];
 
   return (
     <aside className="fixed left-0 top-0 z-40 hidden h-screen w-20 flex-col items-center border-r border-zinc-100 bg-white/60 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/40 lg:flex lg:w-64 lg:px-6 lg:pt-8 lg:pb-6">
       {/* Logo */}
-      <Link href="/discover" className="mb-8 flex items-center gap-2.5 px-2">
+      <Link href="/discover" className="mb-8 flex items-center gap-4 px-2">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/25">
-          <Compass className="h-5 w-5 text-white" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-white"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
         </div>
         <span className="hidden text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white lg:block">JobSeek</span>
       </Link>
