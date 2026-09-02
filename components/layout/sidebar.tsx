@@ -1,0 +1,54 @@
+import React from 'react';
+import Link from 'next/link';
+import { Search, Compass, Bookmark, ClipboardList, User } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export function SidebarNav() {
+  const links = [
+    { label: 'Discover', href: '/discover', icon: Compass },
+    { label: 'Search', href: '/search', icon: Search },
+    { label: 'Saved', href: '/saved', icon: Bookmark },
+    { label: 'Applications', href: '/applications', icon: ClipboardList },
+  ];
+
+  return (
+    <aside className="fixed left-0 top-0 z-40 hidden h-screen w-20 flex-col items-center border-r border-zinc-100 bg-white/60 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/40 lg:flex lg:w-64 lg:px-6 lg:pt-8 lg:pb-6">
+      {/* Logo */}
+      <Link href="/discover" className="mb-8 flex items-center gap-2.5 px-2">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/25">
+          <Compass className="h-5 w-5 text-white" />
+        </div>
+        <span className="hidden text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white lg:block">JobSeek</span>
+      </Link>
+
+      {/* Nav links */}
+      <nav className="flex flex-1 flex-col gap-1 w-full">
+        {links.map(({ label, href, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              'group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 relative overflow-hidden',
+              'text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50/50 dark:text-zinc-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-950/40'
+            )}
+          >
+            <span className="absolute left-0 top-0 h-full w-0.5 rounded-full bg-gradient-to-b from-indigo-400 to-violet-400 opacity-0 transition-opacity group-hover:opacity-100" />
+            <Icon className="h-5 w-5" />
+            <span className="hidden lg:inline">{label}</span>
+          </Link>
+        ))}
+      </nav>
+
+      {/* Profile link */}
+      <Link
+        href="/profile"
+        className="group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-zinc-500 transition-all hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+      >
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-zinc-800 to-zinc-900 text-[10px] font-bold text-white ring-2 ring-zinc-200 dark:ring-zinc-700 dark:from-zinc-200 dark:to-white dark:text-zinc-900">
+          AR
+        </div>
+        <span className="hidden lg:inline">Alex Rivera</span>
+      </Link>
+    </aside>
+  );
+}
