@@ -33,7 +33,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     [
       !!formData.fullName,
       !!formData.headline,
-      !!formData.location,
+      formData.location.trim().length > 0,
       !!formData.bio,
       !!formData.experienceLevel,
       formData.preferredJobTypes.length > 0,
@@ -232,11 +232,22 @@ export function ProfileForm({ profile }: ProfileFormProps) {
             ) : (
               <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">{formData.headline || 'Add a headline'}</p>
             )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-              <span>{formData.location || 'Unknown location'}</span>
-              <span className="text-zinc-300 dark:text-zinc-600">·</span>
-              <span className="capitalize">{formData.experienceLevel || 'Not set'}</span>
-            </div>
+            {isEditing ? (
+              <Input
+                id="location"
+                value={formData.location}
+                onChange={(e) => handleChange('location', e.target.value)}
+                className="mt-1"
+                placeholder="e.g. San Francisco, CA"
+                disabled={pending}
+              />
+            ) : (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                <span>{formData.location || 'Unknown location'}</span>
+                <span className="text-zinc-300 dark:text-zinc-600">·</span>
+                <span className="capitalize">{formData.experienceLevel || 'Not set'}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
