@@ -15,6 +15,7 @@ export const mockUser: UserProfile = {
   headline: 'Senior Frontend Engineer',
   location: 'Austin, TX',
   bio: 'Passionate about building delightful user experiences with React and TypeScript. 8 years of experience in web development.',
+  resumeStoragePath: null,
   preferredJobTypes: ['full_time'],
   preferredLocations: ['Remote', 'Austin, TX', 'San Francisco, CA'],
   experienceLevel: 'senior',

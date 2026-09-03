@@ -43,9 +43,10 @@ export interface UserProfile {
   location: string;
   bio: string;
   resumeUrl?: string;
+  resumeStoragePath: string | null;
   preferredJobTypes: JobType[];
   preferredLocations: string[];
-  experienceLevel: ExperienceLevel;
+  experienceLevel: ExperienceLevel | '';
   desiredSalaryMin?: number;
   desiredSalaryMax?: number;
   jobPreferencesKeywords: string[];
