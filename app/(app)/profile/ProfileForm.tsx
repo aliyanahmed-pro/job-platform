@@ -1,9 +1,10 @@
 'use client';
-import { useState, useTransition } from 'react';
-import { Camera, Save, ChevronDown, ChevronUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useState, useTransition, useEffect, useRef } from 'react';
+import { Camera, Save, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, Upload, FileText, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { saveProfile } from '@/app/actions/profile';
+import { uploadResume, removeResume, getSignedResumeUrl } from '@/app/actions/resume';
 import type { UserProfile, JobType, ExperienceLevel } from '@/lib/types';
 
 const EXPERIENCE_LEVELS: ExperienceLevel[] = ['entry', 'mid', 'senior', 'lead'];
@@ -19,9 +20,39 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     bio: true,
     preferences: true,
     applications: true,
+    resume: false,
   });
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Resume state
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [resumeUploading, setResumeUploading] = useState(false);
+  const [resumeRemoving, setResumeRemoving] = useState(false);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Derive the effective resume URL from props + the fetched signed URL
+  const resumeUrl = profile.resumeStoragePath ? signedUrl : null;
+
+  // Load signed URL when profile has a resume
+  useEffect(() => {
+    if (!profile.resumeStoragePath) {
+      return;
+    }
+    let cancelled = false;
+    getSignedResumeUrl().then((result) => {
+      if (cancelled) return;
+      if ('url' in result) {
+        setSignedUrl(result.url);
+      } else {
+        setSignedUrl(null);
+      }
+    }).catch(() => {
+      if (!cancelled) setSignedUrl(null);
+    });
+    return () => { cancelled = true; };
+  }, [profile.resumeStoragePath]);
 
   const [formData, setFormData] = useState<UserProfile>(profile);
 
@@ -101,6 +132,70 @@ export function ProfileForm({ profile }: ProfileFormProps) {
         setTimeout(() => setFeedback(null), 3000);
       }
     });
+  };
+
+  const handleResumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setResumeFile(file);
+    setFeedback(null);
+  };
+
+  const handleUploadResume = async () => {
+    if (!resumeFile) {
+      setFeedback({ type: 'error', message: 'Please select a file first.' });
+      return;
+    }
+    setResumeUploading(true);
+    try {
+      const formData = new FormData();
+      formData.set('resume', resumeFile);
+      const result = await uploadResume(formData);
+      if (!result.success) {
+        setFeedback({ type: 'error', message: result.error });
+      } else {
+        setResumeFile(null);
+        setSignedUrl(null);
+        if (profile.resumeStoragePath) {
+          // Refresh signed URL after upload
+          const urlResult = await getSignedResumeUrl();
+          if ('url' in urlResult) {
+            setSignedUrl(urlResult.url);
+          } else {
+            setSignedUrl(null);
+          }
+        }
+        if (result.message) {
+          setFeedback({ type: 'success', message: result.message });
+        } else {
+          setFeedback({ type: 'success', message: 'Resume uploaded successfully!' });
+        }
+      }
+    } catch {
+      setFeedback({ type: 'error', message: 'Failed to upload resume.' });
+    } finally {
+      setResumeUploading(false);
+    }
+  };
+
+  const handleRemoveResume = async () => {
+    setResumeRemoving(true);
+    try {
+      const result = await removeResume();
+      if (!result.success) {
+        setFeedback({ type: 'error', message: result.error });
+      } else {
+        setSignedUrl(null);
+        if (result.warning) {
+          setFeedback({ type: 'success', message: result.warning });
+        } else {
+          setFeedback({ type: 'success', message: 'Resume removed successfully!' });
+        }
+      }
+    } catch {
+      setFeedback({ type: 'error', message: 'Failed to remove resume.' });
+    } finally {
+      setResumeRemoving(false);
+    }
   };
 
   return (
@@ -331,6 +426,79 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Resume / CV */}
+      <div className="rounded-2xl border border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <button
+          onClick={() => toggleSection('resume')}
+          className="flex w-full items-center justify-between p-5"
+        >
+          <h2 className="text-sm font-bold">Resume / CV</h2>
+          {expandedSections.resume ? <ChevronUp className="h-4 w-4 text-zinc-400" /> : <ChevronDown className="h-4 w-4 text-zinc-400" />}
+        </button>
+        {expandedSections.resume && (
+          <div className="px-5 pb-5 space-y-4">
+            {resumeUrl ? (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+                  <FileText className="h-4 w-4" />
+                  <span>Resume uploaded</span>
+                </div>
+                <a
+                  href={resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  View / Download
+                </a>
+                <button
+                  type="button"
+                  onClick={handleRemoveResume}
+                  disabled={resumeRemoving}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                >
+                  {resumeRemoving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  {resumeRemoving ? 'Removing...' : 'Remove'}
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <input
+                  id="resume-file-input"
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  onChange={handleResumeChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={resumeUploading}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Upload Resume
+                </button>
+                {resumeFile && (
+                  <span className="text-sm text-zinc-500">{resumeFile.name}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleUploadResume}
+                  disabled={resumeUploading || !resumeFile}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {resumeUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                  {resumeUploading ? 'Uploading...' : 'Upload'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
