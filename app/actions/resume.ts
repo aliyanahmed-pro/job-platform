@@ -97,6 +97,14 @@ function collisionResistantFilename(originalName: string): string {
   return `${timestamp}-${randomPart}${ext ? `.${ext}` : ''}`;
 }
 
+function sanitizeFilename(originalName: string): string {
+  return originalName
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 255) || 'resume';
+}
+
 async function ensureProfileExists(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<{ exists: boolean; error?: string }> {
   const { data, error } = await supabase
     .from('profiles')
@@ -186,10 +194,10 @@ export async function uploadResume(formData: FormData): Promise<{ success: true;
 
   const oldPath = currentProfile?.resume_storage_path ?? null;
 
-  // Update DB with new path
+  // Update DB with new path and sanitized original filename
   const { error: updateError } = await supabase
     .from('profiles')
-    .update({ resume_storage_path: objectPath, updated_at: new Date().toISOString() })
+    .update({ resume_storage_path: objectPath, resume_original_filename: sanitizeFilename(file.name), updated_at: new Date().toISOString() })
     .eq('id', userId);
 
   if (updateError) {
@@ -242,10 +250,10 @@ export async function removeResume(): Promise<{ success: true; warning?: string 
     return { success: false, error: 'No resume to remove.' };
   }
 
-  // Clear DB path first
+  // Clear DB path and original filename
   const { error: updateError } = await supabase
     .from('profiles')
-    .update({ resume_storage_path: null, updated_at: new Date().toISOString() })
+    .update({ resume_storage_path: null, resume_original_filename: null, updated_at: new Date().toISOString() })
     .eq('id', userId);
 
   if (updateError) {

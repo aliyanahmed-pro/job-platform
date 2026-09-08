@@ -44,6 +44,7 @@ export interface UserProfile {
   bio: string;
   resumeUrl?: string;
   resumeStoragePath: string | null;
+  resumeOriginalFilename: string | null;
   preferredJobTypes: JobType[];
   preferredLocations: string[];
   experienceLevel: ExperienceLevel | '';

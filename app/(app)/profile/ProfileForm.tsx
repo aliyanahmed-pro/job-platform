@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition, useEffect, useRef } from 'react';
-import { Camera, Save, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, Upload, FileText, Trash2, Loader2 } from 'lucide-react';
+import { Camera, Save, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, Upload, FileText, Trash2, Loader2, Replace } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { saveProfile } from '@/app/actions/profile';
@@ -28,12 +28,15 @@ export function ProfileForm({ profile }: ProfileFormProps) {
   // Resume state
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [resumeUploading, setResumeUploading] = useState(false);
+  const [resumeReplacing, setResumeReplacing] = useState(false);
   const [resumeRemoving, setResumeRemoving] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeFilename, setResumeFilename] = useState<string | null>(profile.resumeOriginalFilename);
+  const [hasResume, setHasResume] = useState(!!profile.resumeStoragePath);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Derive the effective resume URL from props + the fetched signed URL
-  const resumeUrl = profile.resumeStoragePath ? signedUrl : null;
+  // const resumeUrl = profile.resumeStoragePath ? signedUrl : null;
 
   // Load signed URL when profile has a resume
   useEffect(() => {
@@ -138,43 +141,54 @@ export function ProfileForm({ profile }: ProfileFormProps) {
     const file = e.target.files?.[0] ?? null;
     setResumeFile(file);
     setFeedback(null);
-  };
-
-  const handleUploadResume = async () => {
-    if (!resumeFile) {
-      setFeedback({ type: 'error', message: 'Please select a file first.' });
-      return;
+    // Reset the input so the same file can be re-selected if needed
+    if (e.target) {
+      e.target.value = '';
     }
-    setResumeUploading(true);
-    try {
-      const formData = new FormData();
-      formData.set('resume', resumeFile);
-      const result = await uploadResume(formData);
-      if (!result.success) {
-        setFeedback({ type: 'error', message: result.error });
-      } else {
-        setResumeFile(null);
-        setSignedUrl(null);
-        if (profile.resumeStoragePath) {
-          // Refresh signed URL after upload
-          const urlResult = await getSignedResumeUrl();
-          if ('url' in urlResult) {
-            setSignedUrl(urlResult.url);
+    if (!file) return;
+
+    const replacing = hasResume;
+    if (replacing) {
+      setResumeReplacing(true);
+    } else {
+      setResumeUploading(true);
+    }
+
+    const formData = new FormData();
+    formData.set('resume', file);
+    uploadResume(formData)
+      .then((result) => {
+        if (!result.success) {
+          setFeedback({ type: 'error', message: result.error });
+        } else {
+          setResumeFile(null);
+          setHasResume(true);
+          setResumeFilename(file.name);
+          // Refresh the signed URL for the new file
+          getSignedResumeUrl().then((urlResult) => {
+            if ('url' in urlResult) {
+              setSignedUrl(urlResult.url);
+            } else {
+              setSignedUrl(null);
+            }
+          }).catch(() => setSignedUrl(null));
+          if (result.message) {
+            setFeedback({ type: 'success', message: result.message });
           } else {
-            setSignedUrl(null);
+            setFeedback({ type: 'success', message: replacing ? 'Resume replaced successfully!' : 'Resume uploaded successfully!' });
           }
         }
-        if (result.message) {
-          setFeedback({ type: 'success', message: result.message });
+      })
+      .catch(() => {
+        setFeedback({ type: 'error', message: 'Failed to upload resume.' });
+      })
+      .finally(() => {
+        if (replacing) {
+          setResumeReplacing(false);
         } else {
-          setFeedback({ type: 'success', message: 'Resume uploaded successfully!' });
+          setResumeUploading(false);
         }
-      }
-    } catch {
-      setFeedback({ type: 'error', message: 'Failed to upload resume.' });
-    } finally {
-      setResumeUploading(false);
-    }
+      });
   };
 
   const handleRemoveResume = async () => {
@@ -185,6 +199,9 @@ export function ProfileForm({ profile }: ProfileFormProps) {
         setFeedback({ type: 'error', message: result.error });
       } else {
         setSignedUrl(null);
+        setResumeFile(null);
+        setHasResume(false);
+        setResumeFilename(null);
         if (result.warning) {
           setFeedback({ type: 'success', message: result.warning });
         } else {
@@ -441,21 +458,40 @@ export function ProfileForm({ profile }: ProfileFormProps) {
         </button>
         {expandedSections.resume && (
           <div className="px-5 pb-5 space-y-4">
-            {resumeUrl ? (
+            <input
+              id="resume-file-input"
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={handleResumeChange}
+              className="hidden"
+            />
+            {hasResume ? (
+              /* Resume exists: file card */
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                 <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
                   <FileText className="h-4 w-4" />
-                  <span>Resume uploaded</span>
+                  <span className="font-medium">{resumeFilename}</span>
                 </div>
-                <a
-                  href={resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                {signedUrl && (
+                  <a
+                    href={signedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                  >
+                    View / Download
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={resumeReplacing}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-600 hover:text-amber-700 disabled:opacity-50"
                 >
-                  <Upload className="h-3.5 w-3.5" />
-                  View / Download
-                </a>
+                  {resumeReplacing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Replace className="h-3.5 w-3.5" />}
+                  {resumeReplacing ? 'Replacing...' : 'Replace'}
+                </button>
                 <button
                   type="button"
                   onClick={handleRemoveResume}
@@ -467,15 +503,8 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                 </button>
               </div>
             ) : (
+              /* No resume: single upload button */
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <input
-                  id="resume-file-input"
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.doc,.docx"
-                  onChange={handleResumeChange}
-                  className="hidden"
-                />
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -484,18 +513,6 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                 >
                   <Upload className="h-3.5 w-3.5" />
                   Upload Resume
-                </button>
-                {resumeFile && (
-                  <span className="text-sm text-zinc-500">{resumeFile.name}</span>
-                )}
-                <button
-                  type="button"
-                  onClick={handleUploadResume}
-                  disabled={resumeUploading || !resumeFile}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                >
-                  {resumeUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-                  {resumeUploading ? 'Uploading...' : 'Upload'}
                 </button>
               </div>
             )}
