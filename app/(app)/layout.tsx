@@ -1,9 +1,11 @@
 import { SidebarNav } from '@/components/layout/sidebar';
+import { getCurrentUserProfile } from '@/lib/supabase/profile';
 import { mockJobActions, mockApplications } from '@/lib/mock';
 import { Home, Search, Bookmark, ClipboardList, Forward, User } from 'lucide-react';
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  // Mock auth check — in production this would verify session cookie
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { profile, email } = await getCurrentUserProfile();
+
   const savedCount = mockJobActions.filter((a) => a.action === 'saved').length;
   const appliedCount = mockApplications.length;
 
@@ -18,7 +20,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-zinc-50 via-white to-zinc-50 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950">
-      <SidebarNav />
+      <SidebarNav profile={profile} email={email} />
       <main className="min-h-screen lg:ml-64 lg:pl-12 lg:pr-12 pb-20 lg:pb-8">
         {/* Mobile header */}
         <div className="flex items-center justify-between px-6 py-4 lg:hidden">
