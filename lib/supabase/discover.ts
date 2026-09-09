@@ -23,33 +23,57 @@ function mapDbToJob(row: Record<string, unknown>): Job {
   };
 }
 
-export async function getDiscoverJobs(): Promise<{ jobs: Job[]; error: string | null }> {
+export async function getDiscoverJobs() {
   try {
     const claims = await getClaims();
     const userId = claims?.sub ?? null;
 
     if (!userId) {
-      return { jobs: [], error: 'You must be signed in to discover jobs.' };
+      return { jobs: [], actionedIds: new Set<string>(), error: 'You must be signed in to discover jobs.' };
     }
 
     const supabase = await createClient();
+
+    // Load the current user's existing job_actions so we can exclude them from Discover
+    const { data: actionsData, error: actionsError } = await supabase
+      .from('job_actions')
+      .select('job_id')
+      .eq('user_id', userId);
+
+    if (actionsError) {
+      // Don't block discovery if loading actions fails — just log and continue
+      console.error('Failed to load job actions:', actionsError.message);
+    }
+
+    const actionedIds = new Set<string>(
+      (actionsData ?? []).map((row) => row.job_id as string),
+    );
+
+    // Fetch only jobs the user hasn't acted on
+    // Since actionedIds contains job_ids from job_actions, we exclude them
+    // Using a raw query for NOT IN with UUID array since Supabase JS doesn't support
+    // NOT IN natively with array types in all versions
     const { data, error: dbError } = await supabase
       .from('jobs')
-      .select('*')
+      .select('*, created_by_user_id')
       .order('created_at', { ascending: false })
       .limit(50);
 
     if (dbError) {
-      return { jobs: [], error: 'Failed to load jobs. Please try again.' };
+      return { jobs: [], actionedIds: new Set<string>(), error: 'Failed to load jobs. Please try again.' };
     }
 
     if (!data || data.length === 0) {
-      return { jobs: [], error: null };
+      return { jobs: [], actionedIds, error: null };
     }
 
-    const jobs = data.map((row) => mapDbToJob(row as Record<string, unknown>));
-    return { jobs, error: null };
+    // Filter out acted jobs on the server side
+    const jobs = data
+      .filter((row) => !actionedIds.has((row as Record<string, unknown>).id as string))
+      .map((row) => mapDbToJob(row as Record<string, unknown>));
+
+    return { jobs, actionedIds, error: null };
   } catch {
-    return { jobs: [], error: 'Unexpected error loading jobs.' };
+    return { jobs: [], actionedIds: new Set<string>(), error: 'Unexpected error loading jobs.' };
   }
 }

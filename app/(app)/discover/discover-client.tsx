@@ -1,56 +1,88 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useTransition } from 'react';
 import { X, Star, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { JobCard } from '@/components/ui/job-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import type { Job } from '@/lib/types';
+import { saveJobAction } from '@/lib/actions/discover';
+import type { Job, JobAction } from '@/lib/types';
 
 interface DiscoverClientProps {
   initialJobs: Job[];
   initialError: string | null;
+  initialActionedIds: string[];
 }
 
-export default function DiscoverClient({ initialJobs, initialError }: DiscoverClientProps) {
-  const [jobs, setJobs] = useState<Job[]>(initialJobs);
+export default function DiscoverClient({ initialJobs, initialError, initialActionedIds }: DiscoverClientProps) {
+  const [jobs] = useState<Job[]>(initialJobs);
   const [error] = useState<string | null>(initialError);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [actionedIds, setActionedIds] = useState<Set<string>>(new Set());
+  const [actionedIds, setActionedIds] = useState<Set<string>>(new Set(initialActionedIds));
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [showPassAnimation, setShowPassAnimation] = useState(false);
   const [showSaveAnimation, setShowSaveAnimation] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Available jobs: not yet actioned
   const availableJobs = jobs.filter((j) => !actionedIds.has(j.id));
 
-  const currentJob = availableJobs[currentIndex];
+  // Derive a safe index for the current card
+  const safeIndex = availableJobs.length === 0 ? 0 : Math.min(Math.max(currentIndex, 0), availableJobs.length - 1);
+  const currentJob = availableJobs[safeIndex];
 
-  const handlePass = useCallback((id: string) => {
-    setActionedIds((prev) => new Set([...prev, id]));
-    setShowPassAnimation(true);
-    setTimeout(() => setShowPassAnimation(false), 600);
-  }, []);
+  const persistAndAdvance = useCallback((id: string, action: JobAction) => {
+    if (!id || actionedIds.has(id) || isPending) return;
+    setActionError(null);
+    startTransition(async () => {
+      const result = await saveJobAction(id, action);
+      if (result.error) {
+        setActionError(result.error);
+        // Don't remove the job on failure — keep/recover card
+        return;
+      }
+      // Success: mark as actioned and advance
+      setActionedIds((prev) => new Set([...prev, id]));
+      if (action === 'saved') {
+        setSavedIds((prev) => new Set([...prev, id]));
+      }
+      setShowPassAnimation(action === 'passed');
+      setShowSaveAnimation(action === 'saved');
+      setTimeout(() => {
+        setShowPassAnimation(false);
+        setShowSaveAnimation(false);
+      }, 600);
+      setTimeout(() => {
+        setCurrentIndex((prev) => prev + 1);
+      }, 300);
+    });
+  }, [isPending, actionedIds]);
 
-  const handleSave = useCallback((id: string) => {
-    setActionedIds((prev) => new Set([...prev, id]));
-    setSavedIds((prev) => new Set([...prev, id]));
-    setShowSaveAnimation(true);
-    setTimeout(() => setShowSaveAnimation(false), 600);
-  }, []);
+  const handlePass = useCallback(
+    (id: string) => persistAndAdvance(id, 'passed'),
+    [persistAndAdvance],
+  );
+  const handleSave = useCallback(
+    (id: string) => persistAndAdvance(id, 'saved'),
+    [persistAndAdvance],
+  );
 
   const handlePrev = () => {
     if (currentIndex > 0) {
-      const prevId = availableJobs[currentIndex - 1].id;
-      setActionedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(prevId);
-        return next;
-      });
+      const prevId = availableJobs[currentIndex - 1]?.id;
+      if (prevId) {
+        setActionedIds((prev) => {
+          const n = new Set(prev);
+          n.delete(prevId);
+          return n;
+        });
+      }
+      setCurrentIndex((prev) => Math.max(0, prev - 1));
     }
   };
 
   const handleNext = () => {
-    if (currentIndex < availableJobs.length) {
+    if (currentIndex < availableJobs.length - 1) {
       setCurrentIndex((prev) => prev + 1);
     }
   };
@@ -58,8 +90,12 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
   // Keyboard support
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === '→') handleSave(currentJob?.id ?? '');
-      if (e.key === 'ArrowLeft' || e.key === '←') handlePass(currentJob?.id ?? '');
+      if (e.key === 'ArrowRight' || e.key === '→') {
+        handleSave(currentJob?.id ?? '');
+      }
+      if (e.key === 'ArrowLeft' || e.key === '←') {
+        handlePass(currentJob?.id ?? '');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -73,7 +109,7 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
         </div>
         <h2 className="mt-4 text-xl font-bold">Something went wrong</h2>
         <p className="mt-2 max-w-xs text-sm text-zinc-500">{error}</p>
-        <Button variant="outline" className="mt-6" onClick={() => window.location.href = '/discover'}>
+        <Button variant="outline" className="mt-6" onClick={() => (window.location.href = '/discover')}>
           Try again
         </Button>
       </div>
@@ -90,7 +126,7 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
         <p className="mt-2 max-w-xs text-sm text-zinc-500">
           You&apos;ve reviewed every available job. Check back later for new listings, or import jobs from other sources.
         </p>
-        <Button variant="outline" className="mt-6" onClick={() => window.location.href = '/saved'}>
+        <Button variant="outline" className="mt-6" onClick={() => (window.location.href = '/saved')}>
           View saved jobs ({savedIds.size})
         </Button>
       </div>
@@ -126,6 +162,13 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
           style={{ width: `${((currentIndex) / availableJobs.length) * 100}%` }}
         />
       </div>
+
+      {/* Action error banner */}
+      {actionError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3 dark:border-rose-800 dark:bg-rose-950/30">
+          <p className="text-sm font-medium text-rose-700 dark:text-rose-400">{actionError}</p>
+        </div>
+      )}
 
       {/* Card area */}
       <div className="relative mx-auto w-full max-w-lg">
@@ -178,7 +221,8 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
         <div className="mt-6 flex items-center justify-center gap-4">
           <button
             onClick={() => handlePass(currentJob?.id ?? '')}
-            className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-zinc-200 bg-white text-zinc-400 shadow-lg transition-all hover:scale-110 hover:border-rose-300 hover:text-rose-500 hover:shadow-rose-500/20 active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-500 dark:hover:border-rose-500 dark:hover:text-rose-400"
+            disabled={isPending || !currentJob}
+            className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-zinc-200 bg-white text-zinc-400 shadow-lg transition-all hover:scale-110 hover:border-rose-300 hover:text-rose-500 hover:shadow-rose-500/20 active:scale-95 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-500 dark:hover:border-rose-500 dark:hover:text-rose-400 disabled:opacity-50"
             aria-label="Pass"
             title="Pass (←)"
           >
@@ -186,15 +230,17 @@ export default function DiscoverClient({ initialJobs, initialError }: DiscoverCl
           </button>
           <button
             onClick={() => handleSave(currentJob?.id ?? '')}
-            className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-200 bg-amber-50 text-amber-500 shadow-lg shadow-amber-500/20 transition-all hover:scale-110 hover:border-amber-400 hover:bg-amber-100 hover:shadow-amber-500/30 active:scale-95 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:border-amber-400"
+            disabled={isPending || !currentJob}
+            className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-200 bg-amber-50 text-amber-500 shadow-lg shadow-amber-500/20 transition-all hover:scale-110 hover:border-amber-400 hover:bg-amber-100 hover:shadow-amber-500/30 active:scale-95 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-400 dark:hover:border-amber-400 disabled:opacity-50"
             aria-label="Save"
             title="Save (→)"
           >
             <Star className="h-7 w-7 fill-current" />
           </button>
           <button
-            onClick={() => window.location.href = `/applications/new?jobId=${currentJob?.id}`}
-            className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-indigo-500 shadow-lg shadow-indigo-500/20 transition-all hover:scale-110 hover:border-indigo-400 hover:bg-indigo-100 hover:shadow-indigo-500/30 active:scale-95 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 dark:hover:border-indigo-400"
+            onClick={() => currentJob && (window.location.href = `/applications/new?jobId=${currentJob.id}`)}
+            disabled={!currentJob}
+            className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-indigo-500 shadow-lg shadow-indigo-500/20 transition-all hover:scale-110 hover:border-indigo-400 hover:bg-indigo-100 hover:shadow-indigo-500/30 active:scale-95 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 dark:hover:border-indigo-400 disabled:opacity-50"
             aria-label="Apply"
             title="Apply now"
           >
