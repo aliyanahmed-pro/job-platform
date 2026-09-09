@@ -23,6 +23,8 @@ function mapDbToJob(row: Record<string, unknown>): Job {
   };
 }
 
+export { mapDbToJob };
+
 export async function getDiscoverJobs() {
   try {
     const claims = await getClaims();
