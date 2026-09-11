@@ -74,6 +74,27 @@ export async function unsaveJobAction(jobId: string) {
   return { success: true };
 }
 
+export async function undoPassAction(jobId: string) {
+  const claims = await getClaims();
+  if (!claims || !claims.sub) {
+    return { error: 'You must be signed in to perform this action.' };
+  }
+  const userId = claims.sub;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('job_actions')
+    .delete()
+    .eq('user_id', userId)
+    .eq('job_id', jobId)
+    .eq('action', 'passed');
+
+  if (error) {
+    return { error: 'Failed to restore the job. Please try again.' };
+  }
+  return { success: true };
+}
+
 export async function getMyJobActions() {
   const claims = await getClaims();
   if (!claims || !claims.sub) {
