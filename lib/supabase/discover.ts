@@ -2,6 +2,32 @@ import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
 import type { Job } from '@/lib/types';
 
+function normalizeJobType(raw: string): Job['jobType'] {
+  const s = (raw ?? '').toLowerCase().replace(/[-\s]/g, '_').trim();
+  if (s === 'full_time' || s === 'fulltime') return 'full_time';
+  if (s === 'part_time' || s === 'parttime') return 'part_time';
+  if (s === 'contract') return 'contract';
+  if (s === 'internship') return 'internship';
+  return 'full_time';
+}
+
+function normalizeWorkMode(raw: string): Job['workMode'] {
+  const s = (raw ?? '').toLowerCase().replace(/[-\s]/g, '').trim();
+  if (s === 'remote') return 'remote';
+  if (s === 'hybrid') return 'hybrid';
+  if (s === 'onsite' || s === 'on_site') return 'onsite';
+  return 'remote';
+}
+
+function normalizeExperienceLevel(raw: string): Job['experienceLevel'] {
+  const s = (raw ?? '').toLowerCase().trim();
+  if (s === 'entry' || s === 'entry_level') return 'entry';
+  if (s === 'mid' || s === 'mid_level') return 'mid';
+  if (s === 'senior') return 'senior';
+  if (s === 'lead' || s === 'lead_principal' || s === 'principal') return 'lead';
+  return 'entry';
+}
+
 function mapDbToJob(row: Record<string, unknown>): Job {
   return {
     id: (row.id as string) ?? '',
@@ -11,9 +37,9 @@ function mapDbToJob(row: Record<string, unknown>): Job {
     location: (row.location as string) ?? '',
     salaryMin: (row.salary_min as number) ?? undefined,
     salaryMax: (row.salary_max as number) ?? undefined,
-    jobType: ((row.job_type as string) ?? 'full_time') as Job['jobType'],
-    experienceLevel: ((row.experience_level as string) ?? '') as Job['experienceLevel'],
-    workMode: ((row.work_mode as string) ?? 'remote') as Job['workMode'],
+    jobType: normalizeJobType(row.job_type as string),
+    experienceLevel: normalizeExperienceLevel(row.experience_level as string),
+    workMode: normalizeWorkMode(row.work_mode as string),
     description: (row.description as string) ?? '',
     requirements: [],
     postedAt: (row.created_at as string) ?? new Date().toISOString(),
