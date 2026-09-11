@@ -103,7 +103,7 @@ export default function ApplicationsClient({ initialApplications, initialError }
         </div>
         <Button onClick={() => (window.location.href = '/jobs/new')}>
           <Plus className="mr-2 h-4 w-4" />
-          New application
+          Add job
         </Button>
       </div>
 
