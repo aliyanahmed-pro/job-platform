@@ -1,5 +1,6 @@
 'use client';
 import { useState, useMemo, useCallback, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +40,7 @@ interface ApplicationsClientProps {
 }
 
 export default function ApplicationsClient({ initialApplications, initialError }: ApplicationsClientProps) {
+  const router = useRouter();
   const [applications, setApplications] = useState<ApplicationItem[]>(initialApplications);
   const [error] = useState<string | null>(initialError);
   const [filterStatus, setFilterStatus] = useState<ApplicationStatus | 'all'>('all');
@@ -101,9 +103,9 @@ export default function ApplicationsClient({ initialApplications, initialError }
             {applications.length} application{applications.length !== 1 ? 's' : ''} in your pipeline
           </p>
         </div>
-        <Button onClick={() => (window.location.href = '/jobs/new')}>
+        <Button onClick={() => router.push('/applications/new')}>
           <Plus className="mr-2 h-4 w-4" />
-          Add job
+          New application
         </Button>
       </div>
 
@@ -160,7 +162,7 @@ export default function ApplicationsClient({ initialApplications, initialError }
           <p className="mt-2 max-w-xs text-sm text-zinc-500">
             When you apply to a job, it will show up here so you can track its progress.
           </p>
-          <Button className="mt-6" onClick={() => (window.location.href = '/discover')}>
+          <Button className="mt-6" onClick={() => router.push('/discover')}>
             Discover jobs
           </Button>
         </div>
