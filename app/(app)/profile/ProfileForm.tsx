@@ -12,9 +12,10 @@ const JOB_TYPE_OPTIONS: JobType[] = ['full_time', 'part_time', 'contract', 'inte
 
 interface ProfileFormProps {
   profile: UserProfile;
+  applicationCount: number | null;
 }
 
-export function ProfileForm({ profile }: ProfileFormProps) {
+export function ProfileForm({ profile, applicationCount }: ProfileFormProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     bio: true,
@@ -528,13 +529,19 @@ export function ProfileForm({ profile }: ProfileFormProps) {
         >
           <h2 className="text-sm font-bold">My Applications</h2>
           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-            0
+            {applicationCount ?? 'Unavailable'}
           </span>
           {expandedSections.applications ? <ChevronUp className="h-4 w-4 text-zinc-400" /> : <ChevronDown className="h-4 w-4 text-zinc-400" />}
         </button>
         {expandedSections.applications && (
           <div className="px-5 pb-5 space-y-3">
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">No applications yet. Start discovering jobs!</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              {applicationCount === null
+                ? 'Unable to load your application count.'
+                : applicationCount === 0
+                ? 'No applications yet. Start discovering jobs!'
+                : `You have ${applicationCount} application${applicationCount === 1 ? '' : 's'}.`}
+            </p>
           </div>
         )}
       </div>

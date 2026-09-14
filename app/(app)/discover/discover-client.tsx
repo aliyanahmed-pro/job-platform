@@ -9,15 +9,17 @@ import type { Job, JobAction } from '@/lib/types';
 
 interface DiscoverClientProps {
   initialJobs: Job[];
+  initialSavedCount: number | null;
   initialError: string | null;
   initialActionedIds: string[];
 }
 
-export default function DiscoverClient({ initialJobs, initialError, initialActionedIds }: DiscoverClientProps) {
+export default function DiscoverClient({ initialJobs, initialError, initialActionedIds, initialSavedCount }: DiscoverClientProps) {
   const [jobs] = useState<Job[]>(initialJobs);
   const [error] = useState<string | null>(initialError);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [actionedIds, setActionedIds] = useState<Set<string>>(new Set(initialActionedIds));
+  const [savedCount, setSavedCount] = useState<number | null>(initialSavedCount);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [showPassAnimation, setShowPassAnimation] = useState(false);
   const [showSaveAnimation, setShowSaveAnimation] = useState(false);
@@ -42,6 +44,9 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
         if (result.error) {
           setActionError(result.error);
           return;
+        }
+        if (action === 'saved') {
+          setSavedCount((prev) => prev === null ? null : prev + 1);
         }
         setShowPassAnimation(action === 'passed');
         setShowSaveAnimation(action === 'saved');
@@ -122,7 +127,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
           You&apos;ve reviewed every available job. Check back later for new listings, or import jobs from other sources.
         </p>
         <Button variant="outline" className="mt-6" onClick={() => (window.location.href = '/saved')}>
-          View saved jobs ({savedIds.size})
+          View saved jobs ({savedCount ?? 'Unavailable'})
         </Button>
       </div>
     );
@@ -136,7 +141,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
           <h1 className="text-2xl font-extrabold tracking-tight">Discover</h1>
           <p className="mt-0.5 text-sm text-zinc-500">
             {availableJobs.length} job{availableJobs.length !== 1 ? 's' : ''} remaining ·{' '}
-            <span className="text-amber-600 font-semibold">{savedIds.size} saved</span>
+            <span className="text-amber-600 font-semibold">{savedCount ?? 'Unavailable'} saved</span>
           </p>
         </div>
         <div className="hidden items-center gap-2 sm:flex">

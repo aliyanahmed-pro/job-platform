@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Search, Compass, Bookmark, ClipboardList, Forward } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { UserStats } from '@/lib/supabase/user-stats';
 import type { UserProfile } from '@/lib/types';
 
 function getDisplayName(profile: UserProfile, email: string | null): string {
@@ -29,15 +30,16 @@ function getHeadline(profile: UserProfile): string {
 interface SidebarNavProps {
   profile: UserProfile;
   email?: string | null;
+  stats: UserStats;
 }
 
-export function SidebarNav({ profile, email }: SidebarNavProps) {
+export function SidebarNav({ profile, email, stats }: SidebarNavProps) {
   const links = [
     { label: 'Discover', href: '/discover', icon: Compass },
     { label: 'Search', href: '/search', icon: Search },
-    { label: 'Saved', href: '/saved', icon: Bookmark },
+    { label: 'Saved', href: '/saved', icon: Bookmark, count: stats.savedCount },
     { label: 'Skipped', href: '/skipped', icon: Forward },
-    { label: 'Applications', href: '/applications', icon: ClipboardList },
+    { label: 'Applications', href: '/applications', icon: ClipboardList, count: stats.applicationCount },
   ];
 
   const displayName = getDisplayName(profile, email ?? null);
@@ -56,7 +58,7 @@ export function SidebarNav({ profile, email }: SidebarNavProps) {
 
       {/* Nav links */}
       <nav className="flex flex-1 flex-col gap-1 w-full">
-        {links.map(({ label, href, icon: Icon }) => (
+        {links.map(({ label, href, icon: Icon, count }) => (
           <Link
             key={href}
             href={href}
@@ -68,6 +70,9 @@ export function SidebarNav({ profile, email }: SidebarNavProps) {
             <span className="absolute left-0 top-0 h-full w-0.5 rounded-full bg-gradient-to-b from-indigo-400 to-violet-400 opacity-0 transition-opacity group-hover:opacity-100" />
             <Icon className="h-5 w-5" />
             <span className="hidden lg:inline">{label}</span>
+            {count !== undefined && (
+              <span className="ml-auto hidden text-xs lg:inline">{count ?? 'Unavailable'}</span>
+            )}
           </Link>
         ))}
       </nav>

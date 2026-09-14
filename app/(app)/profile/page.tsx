@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
+import { getUserStats } from '@/lib/supabase/user-stats';
 import { ProfileForm } from './ProfileForm';
 import type { UserProfile } from '@/lib/types';
 
@@ -47,7 +48,7 @@ function mapDbToProfile(row: Record<string, unknown> | null, userId: string): Us
 }
 
 export default async function ProfilePage() {
-  const claims = await getClaims();
+  const [claims, stats] = await Promise.all([getClaims(), getUserStats()]);
   const userId = claims?.sub ?? null;
 
   let profile: UserProfile;
@@ -80,7 +81,7 @@ export default async function ProfilePage() {
         </div>
       )}
 
-      <ProfileForm key={profile.id || 'empty'} profile={profile} />
+      <ProfileForm key={profile.id || 'empty'} profile={profile} applicationCount={stats.applicationCount} />
     </div>
   );
 }
