@@ -69,7 +69,7 @@ export interface Application {
   userId: string;
   jobId: string;
   job?: Job;
-  appliedAt: string;
+  appliedAt: string | null;
   status: ApplicationStatus;
   notes: string;
   externalApplyUrl?: string;

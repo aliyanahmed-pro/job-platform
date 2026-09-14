@@ -61,7 +61,7 @@ export async function getApplications() {
         userId: (row.user_id as string) ?? '',
         jobId: jobId ?? '',
         job: jobId ? jobMap.get(jobId) : undefined,
-        appliedAt: (row.applied_at as string) ?? new Date().toISOString(),
+        appliedAt: (row.applied_at as string | null) ?? null,
         status: (row.status as ApplicationStatus) ?? 'wishlist',
         notes: (row.notes as string) ?? '',
         externalApplyUrl: (row.external_apply_url as string) ?? undefined,

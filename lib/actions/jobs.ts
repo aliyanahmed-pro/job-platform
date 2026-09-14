@@ -38,8 +38,8 @@ export async function createJobAction(form: CreateJobFormData) {
     if (company.length > 200) return { error: 'Company is too long (max 200 characters).' };
 
     // Sanitize/trim optional text
-    const location = (form.location ?? '').trim() || null;
-    const description = (form.description ?? '').trim() || null;
+    const location = (form.location ?? '').trim();
+    const description = (form.description ?? '').trim();
 
     // Validate enums
     const jobTypeRaw = (form.jobType ?? '').trim();
