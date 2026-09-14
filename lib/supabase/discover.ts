@@ -62,30 +62,18 @@ export async function getDiscoverJobs() {
 
     const supabase = await createClient();
 
-    // Load the current user's existing job_actions so we can exclude them from Discover
-    const { data: actionsData, error: actionsError } = await supabase
-      .from('job_actions')
-      .select('job_id')
-      .eq('user_id', userId);
-
-    if (actionsError) {
-      // Don't block discovery if loading actions fails — just log and continue
-      console.error('Failed to load job actions:', actionsError.message);
-    }
-
-    const actionedIds = new Set<string>(
-      (actionsData ?? []).map((row) => row.job_id as string),
-    );
-
-    // Fetch only jobs the user hasn't acted on
-    // Since actionedIds contains job_ids from job_actions, we exclude them
-    // Using a raw query for NOT IN with UUID array since Supabase JS doesn't support
-    // NOT IN natively with array types in all versions
+    // Anti-join this user's actions BEFORE limiting; RLS governs both tables.
+    // No action-history download or growing NOT IN list is needed.
     const { data, error: dbError } = await supabase
       .from('jobs')
-      .select('*, created_by_user_id')
+      .select('*, created_by_user_id, discover_actions:job_actions()')
+      .eq('discover_actions.user_id', userId)
+      .is('discover_actions', null)
       .order('created_at', { ascending: false })
       .limit(50);
+
+    // Returned jobs are already unacted; retain the existing caller contract.
+    const actionedIds = new Set<string>();
 
     if (dbError) {
       return { jobs: [], actionedIds: new Set<string>(), error: 'Failed to load jobs. Please try again.' };
@@ -95,10 +83,7 @@ export async function getDiscoverJobs() {
       return { jobs: [], actionedIds, error: null };
     }
 
-    // Filter out acted jobs on the server side
-    const jobs = data
-      .filter((row) => !actionedIds.has((row as Record<string, unknown>).id as string))
-      .map((row) => mapDbToJob(row as Record<string, unknown>));
+    const jobs = data.map((row) => mapDbToJob(row as Record<string, unknown>));
 
     return { jobs, actionedIds, error: null };
   } catch {

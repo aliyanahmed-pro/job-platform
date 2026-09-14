@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback, useTransition } from 'react';
+import { useState, useEffect, useCallback, useTransition, useRef } from 'react';
 import { X, Star, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { JobCard } from '@/components/ui/job-card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
   const [showPassAnimation, setShowPassAnimation] = useState(false);
   const [showSaveAnimation, setShowSaveAnimation] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const actionInFlight = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Available jobs: not yet actioned
@@ -32,31 +33,35 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
   const currentJob = availableJobs[safeIndex];
 
   const persistAndAdvance = useCallback((id: string, action: JobAction) => {
-    if (!id || actionedIds.has(id) || isPending) return;
+    if (!id || id !== currentJob?.id || actionedIds.has(id) || actionInFlight.current || isPending) return;
+    actionInFlight.current = true;
     setActionError(null);
     startTransition(async () => {
-      const result = await saveJobAction(id, action);
-      if (result.error) {
-        setActionError(result.error);
-        // Don't remove the job on failure — keep/recover card
-        return;
-      }
-      // Success: mark as actioned and advance
-      setActionedIds((prev) => new Set([...prev, id]));
-      if (action === 'saved') {
-        setSavedIds((prev) => new Set([...prev, id]));
-      }
-      setShowPassAnimation(action === 'passed');
-      setShowSaveAnimation(action === 'saved');
-      setTimeout(() => {
+      try {
+        const result = await saveJobAction(id, action);
+        if (result.error) {
+          setActionError(result.error);
+          return;
+        }
+        setShowPassAnimation(action === 'passed');
+        setShowSaveAnimation(action === 'saved');
+        // Keep the acted card mounted and locked until its animation finishes.
+        await new Promise<void>((resolve) => setTimeout(resolve, 600));
+        // Removal alone advances the card. The index is only for manual browsing.
+        setActionedIds((prev) => new Set([...prev, id]));
+        setCurrentIndex(safeIndex);
+        if (action === 'saved') {
+          setSavedIds((prev) => new Set([...prev, id]));
+        }
+      } catch {
+        setActionError('Failed to save your action. Please try again.');
+      } finally {
         setShowPassAnimation(false);
         setShowSaveAnimation(false);
-      }, 600);
-      setTimeout(() => {
-        setCurrentIndex((prev) => prev + 1);
-      }, 300);
+        actionInFlight.current = false;
+      }
     });
-  }, [isPending, actionedIds]);
+  }, [isPending, actionedIds, currentJob?.id, safeIndex]);
 
   const handlePass = useCallback(
     (id: string) => persistAndAdvance(id, 'passed'),
@@ -68,23 +73,13 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
   );
 
   const handlePrev = () => {
-    if (currentIndex > 0) {
-      const prevId = availableJobs[currentIndex - 1]?.id;
-      if (prevId) {
-        setActionedIds((prev) => {
-          const n = new Set(prev);
-          n.delete(prevId);
-          return n;
-        });
-      }
-      setCurrentIndex((prev) => Math.max(0, prev - 1));
-    }
+    if (actionInFlight.current || isPending) return;
+    setCurrentIndex(Math.max(0, safeIndex - 1));
   };
 
   const handleNext = () => {
-    if (currentIndex < availableJobs.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
-    }
+    if (actionInFlight.current || isPending) return;
+    setCurrentIndex(Math.min(safeIndex + 1, availableJobs.length - 1));
   };
 
   // Keyboard support
@@ -145,11 +140,11 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
           </p>
         </div>
         <div className="hidden items-center gap-2 sm:flex">
-          <Button variant="ghost" size="sm" onClick={handlePrev} disabled={currentIndex === 0}>
+          <Button variant="ghost" size="sm" onClick={handlePrev} disabled={isPending || safeIndex === 0}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="text-xs text-zinc-400">{currentIndex + 1} / {availableJobs.length}</span>
-          <Button variant="ghost" size="sm" onClick={handleNext} disabled={currentIndex >= availableJobs.length - 1}>
+          <span className="text-xs text-zinc-400">{safeIndex + 1} / {availableJobs.length}</span>
+          <Button variant="ghost" size="sm" onClick={handleNext} disabled={isPending || safeIndex >= availableJobs.length - 1}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
@@ -159,7 +154,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
       <div className="h-1 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
         <div
           className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-500"
-          style={{ width: `${((currentIndex) / availableJobs.length) * 100}%` }}
+          style={{ width: `${((safeIndex) / availableJobs.length) * 100}%` }}
         />
       </div>
 
@@ -258,22 +253,22 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
       </div>
 
       {/* Coming up next preview */}
-      {availableJobs[currentIndex + 1] && (
+      {availableJobs[safeIndex + 1] && (
         <div className="mx-auto w-full max-w-lg">
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-zinc-400">Coming up next</p>
           <div className="overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50">
             <div className="flex items-center gap-3">
               <img
-                src={availableJobs[currentIndex + 1].companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(availableJobs[currentIndex + 1].company)}&background=indigo&color=fff&size=64`}
-                alt={availableJobs[currentIndex + 1].company}
+                src={availableJobs[safeIndex + 1].companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(availableJobs[safeIndex + 1].company)}&background=indigo&color=fff&size=64`}
+                alt={availableJobs[safeIndex + 1].company}
                 className="h-8 w-8 rounded-lg object-cover bg-zinc-100 dark:bg-zinc-800"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold truncate">{availableJobs[currentIndex + 1].title}</p>
-                <p className="text-xs text-zinc-500">{availableJobs[currentIndex + 1].company}</p>
+                <p className="text-sm font-bold truncate">{availableJobs[safeIndex + 1].title}</p>
+                <p className="text-xs text-zinc-500">{availableJobs[safeIndex + 1].company}</p>
               </div>
-              {availableJobs[currentIndex + 1].matchScore !== undefined && (
-                <Badge size="sm">{availableJobs[currentIndex + 1].matchScore}% match</Badge>
+              {availableJobs[safeIndex + 1].matchScore !== undefined && (
+                <Badge size="sm">{availableJobs[safeIndex + 1].matchScore}% match</Badge>
               )}
             </div>
           </div>
