@@ -374,7 +374,7 @@ export function getSavedJobs(): Job[] {
 }
 
 export function getApplicationWithJob(app: Application): Application {
-  const job = getJobById(app.jobId);
+  const job = app.jobId ? getJobById(app.jobId) : undefined;
   return { ...app, job };
 }
 

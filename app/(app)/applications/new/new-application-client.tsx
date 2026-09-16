@@ -1,4 +1,6 @@
 'use client';
+import { APPLICATION_STATUSES as STATUS_OPTIONS } from '@/lib/types';
+import { STATUS_LABELS } from '@/lib/applications/validation';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,16 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { createApplicationAction } from '@/lib/actions/applications';
 import type { Job, ApplicationStatus } from '@/lib/types';
-
-const STATUS_OPTIONS: ApplicationStatus[] = [
-  'wishlist', 'applied', 'interview', 'offer', 'hired', 'rejected', 'no_response', 'withdrawn',
-];
-
-const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  wishlist: 'Wishlist', applied: 'Applied', interview: 'Interview',
-  offer: 'Offer', hired: 'Hired', rejected: 'Rejected',
-  no_response: 'No Response', withdrawn: 'Withdrawn',
-};
 
 interface NewApplicationFormProps {
   jobs: Job[];

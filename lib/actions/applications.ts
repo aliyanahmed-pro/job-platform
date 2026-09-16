@@ -3,10 +3,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
 import type { ApplicationStatus } from '@/lib/types';
-
-const STATUS_OPTIONS: ApplicationStatus[] = [
-  'wishlist', 'applied', 'interview', 'offer', 'hired', 'rejected', 'no_response', 'withdrawn',
-];
+import { revalidatePath } from 'next/cache';
+import { isApplicationStatus, isUuid, validateNotes, validateCommunication } from '@/lib/applications/validation';
 
 export interface CreateApplicationFormData {
   jobId: string;
@@ -24,7 +22,7 @@ export async function createApplicationAction(form: CreateApplicationFormData) {
     const userId = claims.sub;
 
     // Validate status server-side
-    if (!STATUS_OPTIONS.includes(form.status as ApplicationStatus)) {
+    if (!isApplicationStatus(form.status)) {
       return { error: 'Invalid status selected.' };
     }
 
@@ -114,40 +112,81 @@ export async function createApplicationAction(form: CreateApplicationFormData) {
   }
 }
 
-export async function updateApplicationStatus(applicationId: string, status: string) {
-  const claims = await getClaims();
-  if (!claims || !claims.sub) {
-    return { error: 'You must be signed in to update applications.' };
+
+type ActionResult = { success?: boolean; error?: string };
+
+function refreshApplication(id: string) {
+  revalidatePath('/applications');
+  revalidatePath('/applications/' + id);
+}
+
+async function updateOwnedApplication(applicationId: string, patch: { status?: ApplicationStatus; notes?: string | null }): Promise<ActionResult> {
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { error: 'You must be signed in to update applications.' };
+    if (!isUuid(applicationId)) return { error: 'Application not found or not accessible.' };
+    const supabase = await createClient();
+    // The returned row proves an update actually occurred. RLS also checks job visibility.
+    const { data, error } = await supabase.from('applications').update(patch)
+      .eq('id', applicationId).eq('user_id', claims.sub).select('id').maybeSingle();
+    if (error || !data) return { error: 'Unable to update application. It may no longer be accessible.' };
+    refreshApplication(applicationId);
+    return { success: true };
+  } catch {
+    return { error: 'Unable to update application. Please try again.' };
   }
+}
 
-  if (!STATUS_OPTIONS.includes(status as ApplicationStatus)) {
-    return { error: 'Invalid status.' };
+export async function updateApplicationStatus(applicationId: string, status: string): Promise<ActionResult> {
+  if (!isApplicationStatus(status)) return { error: 'Invalid status.' };
+  return updateOwnedApplication(applicationId, { status });
+}
+
+export async function updateApplicationNotes(applicationId: string, notes: string): Promise<ActionResult> {
+  const validated = validateNotes(notes);
+  if (validated.error) return { error: validated.error };
+  return updateOwnedApplication(applicationId, { notes: validated.notes });
+}
+
+export async function addApplicationCommunication(applicationId: string, form: FormData): Promise<ActionResult> {
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { error: 'You must be signed in to log communications.' };
+    if (!isUuid(applicationId)) return { error: 'Application not found or not accessible.' };
+    const validated = validateCommunication(form);
+    if (validated.error) return { error: validated.error };
+    const supabase = await createClient();
+    const { data: application, error: applicationError } = await supabase.from('applications')
+      .select('id').eq('id', applicationId).eq('user_id', claims.sub).maybeSingle();
+    if (applicationError || !application) return { error: 'Application not found or not accessible.' };
+    // Only explicit validated fields are inserted. RLS rechecks the relationship at write time.
+    const { data, error } = await supabase.from('application_communications').insert({
+      ...validated.entry, application_id: applicationId, user_id: claims.sub,
+    }).select('id').maybeSingle();
+    if (error || !data) return { error: 'Unable to log communication. Please try again.' };
+    refreshApplication(applicationId);
+    return { success: true };
+  } catch {
+    return { error: 'Unable to log communication. Please try again.' };
   }
+}
 
-  const userId = claims.sub;
-  const supabase = await createClient();
-
-  // Verify this application belongs to the user before updating
-  const { data: existing, error: verifyError } = await supabase
-    .from('applications')
-    .select('id, user_id')
-    .eq('id', applicationId)
-    .eq('user_id', userId)
-    .single();
-
-  if (verifyError || !existing) {
-    return { error: 'Application not found or not authorized.' };
+export async function deleteApplicationCommunication(applicationId: string, communicationId: string): Promise<ActionResult> {
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { error: 'You must be signed in to delete communications.' };
+    if (!isUuid(applicationId) || !isUuid(communicationId)) return { error: 'Communication not found or not accessible.' };
+    const supabase = await createClient();
+    const { data: application, error: applicationError } = await supabase.from('applications')
+      .select('id').eq('id', applicationId).eq('user_id', claims.sub).maybeSingle();
+    if (applicationError || !application) return { error: 'Application not found or not accessible.' };
+    const { data, error } = await supabase.from('application_communications').delete()
+      .eq('id', communicationId).eq('application_id', applicationId).eq('user_id', claims.sub)
+      .select('id').maybeSingle();
+    if (error || !data) return { error: 'Communication not found or not accessible.' };
+    refreshApplication(applicationId);
+    return { success: true };
+  } catch {
+    return { error: 'Unable to delete communication. Please try again.' };
   }
-
-  const { error } = await supabase
-    .from('applications')
-    .update({ status: status as ApplicationStatus, updated_at: new Date().toISOString() })
-    .eq('id', applicationId)
-    .eq('user_id', userId);
-
-  if (error) {
-    return { error: 'Failed to update status. Please try again.' };
-  }
-
-  return { success: true };
 }

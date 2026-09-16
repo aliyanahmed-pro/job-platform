@@ -1,6 +1,9 @@
 'use client';
+import { APPLICATION_STATUSES as STATUS_OPTIONS } from '@/lib/types';
+import { STATUS_LABELS } from '@/lib/applications/validation';
 import { useState, useMemo, useCallback, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,10 +16,6 @@ export interface ApplicationItem extends Application {
   job?: Job;
 }
 
-const STATUS_OPTIONS: ApplicationStatus[] = [
-  'wishlist', 'applied', 'interview', 'offer', 'hired', 'rejected', 'no_response', 'withdrawn',
-];
-
 const STATUS_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   wishlist: { bg: 'bg-zinc-100', text: 'text-zinc-700', border: 'border-zinc-200' },
   applied: { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-100' },
@@ -28,12 +27,6 @@ const STATUS_COLORS: Record<string, { bg: string; text: string; border: string }
   withdrawn: { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-100' },
 };
 
-const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  wishlist: 'Wishlist', applied: 'Applied', interview: 'Interview',
-  offer: 'Offer', hired: 'Hired', rejected: 'Rejected',
-  no_response: 'No Response', withdrawn: 'Withdrawn',
-};
-
 interface ApplicationsClientProps {
   initialApplications: ApplicationItem[];
   initialError: string | null;
@@ -41,8 +34,8 @@ interface ApplicationsClientProps {
 
 export default function ApplicationsClient({ initialApplications, initialError }: ApplicationsClientProps) {
   const router = useRouter();
-  const [applications, setApplications] = useState<ApplicationItem[]>(initialApplications);
-  const [error] = useState<string | null>(initialError);
+  const applications = initialApplications;
+  const error = initialError;
   const [filterStatus, setFilterStatus] = useState<ApplicationStatus | 'all'>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -54,25 +47,19 @@ export default function ApplicationsClient({ initialApplications, initialError }
     setUpdateError(null);
     setUpdateIds((prev) => new Set([...prev, appId]));
     startTransition(async () => {
-      const result = await updateApplicationStatus(appId, newStatus);
-      if (result.error) {
-        setUpdateError(result.error);
+      try {
+        const result = await updateApplicationStatus(appId, newStatus);
+        if (result.error) setUpdateError(result.error);
+        // The shared action revalidates list/detail; render the refreshed server props.
+      } catch {
+        setUpdateError('Unable to update status. Please try again.');
+      } finally {
         setUpdateIds((prev) => {
-          const n = new Set(prev);
-          n.delete(appId);
-          return n;
+          const next = new Set(prev);
+          next.delete(appId);
+          return next;
         });
-        return;
       }
-      // Success: update local state
-      setApplications((prev) => prev.map((a) =>
-        a.id === appId ? { ...a, status: newStatus as ApplicationStatus, updatedAt: new Date().toISOString() } : a
-      ));
-      setUpdateIds((prev) => {
-        const n = new Set(prev);
-        n.delete(appId);
-        return n;
-      });
     });
   }, [isPending, updateIds]);
 
@@ -184,7 +171,8 @@ export default function ApplicationsClient({ initialApplications, initialError }
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-bold text-zinc-900 dark:text-white">
-                          {app.job?.title ?? 'Manual Entry'}
+                          <Link href={'/applications/' + app.id} onClick={(event) => event.stopPropagation()}
+                            className="hover:underline">{app.job?.title ?? 'Manual Entry'}</Link>
                         </h3>
                         {app.job?.workMode && (
                           <Badge variant={app.job.workMode} size="sm">
@@ -242,7 +230,7 @@ export default function ApplicationsClient({ initialApplications, initialError }
                         <span className="text-xs font-semibold text-zinc-500">Status:</span>
                         <select
                           value={app.status}
-                          disabled={isPending && updateIds.has(app.id)}
+                          disabled={isPending || updateIds.has(app.id)}
                           className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 disabled:opacity-50"
                           onChange={(e) => { e.stopPropagation(); handleStatusChange(app.id, e.target.value); }}
                           onClick={(e) => e.stopPropagation()}

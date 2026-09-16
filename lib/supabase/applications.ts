@@ -1,7 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
 import { mapDbToJob } from './discover';
-import type { Application, Job, ApplicationStatus } from '@/lib/types';
+import { mapApplication, mapCommunication } from '@/lib/applications/mappers';
+import { isUuid } from '@/lib/applications/validation';
+import type { Application, ApplicationCommunication, Job } from '@/lib/types';
 
 export interface ApplicationItem extends Application {
   job?: Job;
@@ -56,25 +58,55 @@ export async function getApplications() {
 
     const applications: ApplicationItem[] = (appData ?? []).map((row) => {
       const jobId = row.job_id as string | null;
-      const app = {
-        id: (row.id as string) ?? '',
-        userId: (row.user_id as string) ?? '',
-        jobId: jobId ?? '',
-        job: jobId ? jobMap.get(jobId) : undefined,
-        appliedAt: (row.applied_at as string | null) ?? null,
-        status: (row.status as ApplicationStatus) ?? 'wishlist',
-        notes: (row.notes as string) ?? '',
-        externalApplyUrl: (row.external_apply_url as string) ?? undefined,
-        aiResumeTailoring: (row.ai_resume_tailoring as string) ?? undefined,
-        aiCoverLetterDraft: (row.ai_cover_letter_draft as string) ?? undefined,
-        createdAt: (row.created_at as string) ?? new Date().toISOString(),
-        updatedAt: (row.updated_at as string) ?? new Date().toISOString(),
-      };
-      return app;
+      return mapApplication(row, jobId ? jobMap.get(jobId) : undefined);
     });
 
     return { applications, error: null };
   } catch {
     return { applications: [], error: 'Unexpected error loading applications.' };
+  }
+}
+
+export interface ApplicationDetailResult {
+  application: Application | null;
+  communications: ApplicationCommunication[];
+  communicationsError: string | null;
+  error: string | null;
+  unauthenticated: boolean;
+}
+
+export async function getApplicationDetail(id: string): Promise<ApplicationDetailResult> {
+  const empty: ApplicationDetailResult = {
+    application: null, communications: [], communicationsError: null, error: null, unauthenticated: false,
+  };
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { ...empty, unauthenticated: true };
+    if (!isUuid(id)) return empty;
+    const supabase = await createClient();
+    const { data, error } = await supabase.from('applications')
+      .select('*, job:jobs(*)')
+      .eq('id', id)
+      .eq('user_id', claims.sub)
+      .maybeSingle();
+    if (error) return { ...empty, error: 'Unable to load application. Please try again.' };
+    if (!data) return empty;
+    const row = data as Record<string, unknown>;
+    const job = row.job && typeof row.job === 'object'
+      ? mapDbToJob(row.job as Record<string, unknown>) : undefined;
+    const application = mapApplication(row, job);
+    const { data: communications, error: communicationError } = await supabase
+      .from('application_communications').select('*')
+      .eq('application_id', id).eq('user_id', claims.sub)
+      .order('communication_date', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false });
+    return {
+      ...empty, application,
+      communications: communicationError ? [] : (communications ?? []).map(row => mapCommunication(row)),
+      communicationsError: communicationError ? 'Unable to load communication history. Please try again.' : null,
+    };
+  } catch {
+    return { ...empty, error: 'Unable to load application. Please try again.' };
   }
 }
