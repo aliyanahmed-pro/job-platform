@@ -2,7 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
-import type { JobType, WorkMode, ExperienceLevel, JobSource } from '@/lib/types';
+import { revalidatePath } from 'next/cache';
+import type { JobType, WorkMode, ExperienceLevel } from '@/lib/types';
 
 const JOB_TYPE_OPTIONS: JobType[] = ['full_time', 'part_time', 'contract', 'internship'];
 const WORK_MODE_OPTIONS: WorkMode[] = ['remote', 'hybrid', 'onsite'];
@@ -21,13 +22,29 @@ export interface CreateJobFormData {
   description?: string;
 }
 
+// These entry points fix the source on the server, independently of browser input.
 export async function createJobAction(form: CreateJobFormData) {
+  return insertOwnedJob(form, 'user_manual');
+}
+
+export async function importPastedJobAction(form: CreateJobFormData) {
+  return insertOwnedJob(form, 'user_pasted');
+}
+
+async function insertOwnedJob(form: CreateJobFormData, source: 'user_manual' | 'user_pasted') {
   try {
     const claims = await getClaims();
     if (!claims || !claims.sub) {
       return { error: 'You must be signed in to add a job.' };
     }
     const userId = claims.sub;
+
+    const fields = ['title', 'company', 'location', 'description', 'jobType',
+      'experienceLevel', 'workMode', 'salaryMin', 'salaryMax', 'sourceUrl'] as const;
+    if (!form || typeof form !== 'object' || fields.some((field) =>
+      form[field] !== undefined && typeof form[field] !== 'string')) {
+      return { error: 'Job fields must contain text.' };
+    }
 
     // Validate required text fields
     const title = (form.title ?? '').trim();
@@ -40,6 +57,13 @@ export async function createJobAction(form: CreateJobFormData) {
     // Sanitize/trim optional text
     const location = (form.location ?? '').trim();
     const description = (form.description ?? '').trim();
+    if (source === 'user_pasted') {
+      if (!location) return { error: 'Location is required.' };
+      if (!description) return { error: 'Description is required.' };
+      if (!form.jobType?.trim() || !form.workMode?.trim() || !form.experienceLevel?.trim()) {
+        return { error: 'Job type, work mode, and experience level are required.' };
+      }
+    }
 
     // Validate enums
     const jobTypeRaw = (form.jobType ?? '').trim();
@@ -78,16 +102,16 @@ export async function createJobAction(form: CreateJobFormData) {
 
     if (minStr) {
       const minNum = Number(minStr);
-      if (!Number.isInteger(minNum) || minNum < 0) {
-        return { error: 'Salary minimum must be a non-negative integer.' };
+      if (!Number.isInteger(minNum) || minNum < 0 || minNum > 2147483647) {
+        return { error: 'Salary minimum must be an integer between 0 and 2147483647.' };
       }
       salaryMin = minNum;
     }
 
     if (maxStr) {
       const maxNum = Number(maxStr);
-      if (!Number.isInteger(maxNum) || maxNum < 0) {
-        return { error: 'Salary maximum must be a non-negative integer.' };
+      if (!Number.isInteger(maxNum) || maxNum < 0 || maxNum > 2147483647) {
+        return { error: 'Salary maximum must be an integer between 0 and 2147483647.' };
       }
       salaryMax = maxNum;
     }
@@ -114,7 +138,6 @@ export async function createJobAction(form: CreateJobFormData) {
     const supabase = await createClient();
 
     // Force source and owner server-side — never trust browser
-    const sourceValue: JobSource = 'user_pasted';
 
     const { data, error: insertError } = await supabase
       .from('jobs')
@@ -129,7 +152,7 @@ export async function createJobAction(form: CreateJobFormData) {
         salary_max: salaryMax,
         source_url: sourceUrl,
         description,
-        source: sourceValue,
+        source,
         created_by_user_id: userId,
         match_score: null,
       })
@@ -145,6 +168,8 @@ export async function createJobAction(form: CreateJobFormData) {
       return { error: 'Failed to create job. No ID returned.' };
     }
 
+    revalidatePath('/search');
+    revalidatePath('/discover');
     return { success: true, jobId: data.id as string };
   } catch {
     return { error: 'Unexpected error creating job.' };

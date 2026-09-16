@@ -4,7 +4,7 @@
 export type JobType = 'full_time' | 'part_time' | 'contract' | 'internship';
 export type ExperienceLevel = 'entry' | 'mid' | 'senior' | 'lead';
 export type WorkMode = 'remote' | 'hybrid' | 'onsite';
-export type JobSource = 'curated' | 'user_imported' | 'user_pasted' | 'csv_imported';
+export type JobSource = 'curated' | 'user_manual' | 'user_imported' | 'user_pasted' | 'csv_imported';
 export type JobAction = 'passed' | 'saved';
 
 export type ApplicationStatus =
