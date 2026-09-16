@@ -42,7 +42,7 @@ function mapDbToJob(row: Record<string, unknown>): Job {
     workMode: normalizeWorkMode(row.work_mode as string),
     description: (row.description as string) ?? '',
     requirements: [],
-    postedAt: (row.created_at as string) ?? new Date().toISOString(),
+    postedAt: (row.posted_at as string | null) ?? null,
     source: ((row.source as string) ?? 'curated') as Job['source'],
     createdByUserId: (row.created_by_user_id as string) ?? undefined,
     matchScore: (row.match_score as number) ?? undefined,

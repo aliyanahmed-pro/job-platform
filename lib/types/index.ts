@@ -30,7 +30,8 @@ export interface Job {
   workMode: WorkMode;
   description: string;
   requirements: string[];
-  postedAt: string;
+  // Actual source/employer posting date; null when unknown (not the row's created_at).
+  postedAt: string | null;
   source: JobSource;
   createdByUserId?: string;
   matchScore?: number;

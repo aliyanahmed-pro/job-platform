@@ -15,7 +15,7 @@ interface JobCardProps {
   experienceLevel: string;
   workMode: WorkMode;
   description: string;
-  postedAt: string;
+  postedAt: string | null;
   matchScore?: number;
   saved?: boolean;
   className?: string;
@@ -44,6 +44,7 @@ export function JobCard({
   onSave,
   className,
 }: JobCardProps) {
+  const postedDate = postedAt ? new Date(postedAt) : null;
   const formatSalary = () => {
     if (!salaryMin && !salaryMax) return 'Not disclosed';
     const min = salaryMin ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMin) : '';
@@ -94,7 +95,7 @@ export function JobCard({
 
         {/* Footer */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">Posted {new Date(postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{postedDate && !Number.isNaN(postedDate.getTime()) ? `Posted ${postedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Posted date unknown'}</span>
           <div className="flex items-center gap-2">
             {onPass && (
               <button
