@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useTransition, useMemo } from 'react';
+import { CompanyAvatar } from '@/components/ui/company-avatar';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -144,9 +145,7 @@ export default function SkippedClient({ initialJobs, initialError }: SkippedClie
                 <div className="p-5 sm:p-6">
                   {/* Header */}
                   <div className="flex items-start gap-4">
-                    <img
-                      src={job.companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(job.company)}&background=indigo&color=fff&size=128`}
-                      alt={job.company}
+                    <CompanyAvatar company={job.company}
                       className="h-12 w-12 rounded-xl object-cover shadow-sm ring-1 ring-zinc-100 dark:ring-zinc-800 flex-shrink-0 bg-zinc-50"
                     />
                     <div className="min-w-0 flex-1">

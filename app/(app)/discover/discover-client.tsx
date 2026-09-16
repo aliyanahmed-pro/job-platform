@@ -1,5 +1,8 @@
 'use client';
 import { useState, useEffect, useCallback, useTransition, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { CompanyAvatar } from '@/components/ui/company-avatar';
 import { X, Star, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { JobCard } from '@/components/ui/job-card';
 import { Button } from '@/components/ui/button';
@@ -8,22 +11,25 @@ import { saveJobAction } from '@/lib/actions/discover';
 import type { Job, JobAction } from '@/lib/types';
 
 interface DiscoverClientProps {
+  filtersPending?: boolean;
   initialJobs: Job[];
   initialSavedCount: number | null;
   initialError: string | null;
   initialActionedIds: string[];
 }
 
-export default function DiscoverClient({ initialJobs, initialError, initialActionedIds, initialSavedCount }: DiscoverClientProps) {
-  const [jobs] = useState<Job[]>(initialJobs);
-  const [error] = useState<string | null>(initialError);
+export default function DiscoverClient({ initialJobs, initialError, initialActionedIds, initialSavedCount, filtersPending = false }: DiscoverClientProps) {
+  const router = useRouter();
+  const jobs = initialJobs;
+  const error = initialError;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [actionedIds, setActionedIds] = useState<Set<string>>(new Set(initialActionedIds));
   const [savedCount, setSavedCount] = useState<number | null>(initialSavedCount);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [showPassAnimation, setShowPassAnimation] = useState(false);
   const [showSaveAnimation, setShowSaveAnimation] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [actionPending, startTransition] = useTransition();
+  const isPending = actionPending || filtersPending;
   const actionInFlight = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -90,6 +96,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
   // Keyboard support
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || (e.target instanceof Element && e.target.closest('input, textarea, select, button, a, summary, [contenteditable]'))) return;
       if (e.key === 'ArrowRight' || e.key === '→') {
         handleSave(currentJob?.id ?? '');
       }
@@ -109,7 +116,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
         </div>
         <h2 className="mt-4 text-xl font-bold">Something went wrong</h2>
         <p className="mt-2 max-w-xs text-sm text-zinc-500">{error}</p>
-        <Button variant="outline" className="mt-6" onClick={() => (window.location.href = '/discover')}>
+        <Button variant="outline" className="mt-6" onClick={() => router.refresh()}>
           Try again
         </Button>
       </div>
@@ -124,9 +131,10 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
         </div>
         <h2 className="mt-4 text-xl font-bold">You&apos;re all caught up!</h2>
         <p className="mt-2 max-w-xs text-sm text-zinc-500">
-          You&apos;ve reviewed every available job. Check back later for new listings, or import jobs from other sources.
+          No unreviewed jobs remain for these criteria. Adjust Feed filters above or browse Search.
         </p>
-        <Button variant="outline" className="mt-6" onClick={() => (window.location.href = '/saved')}>
+        <Link href="/search" className="mt-4 text-sm text-indigo-600 underline">Browse Search</Link>
+        <Button variant="outline" className="mt-6" onClick={() => router.push('/saved')}>
           View saved jobs ({savedCount ?? 'Unavailable'})
         </Button>
       </div>
@@ -238,7 +246,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
             <Star className="h-7 w-7 fill-current" />
           </button>
           <button
-            onClick={() => currentJob && (window.location.href = `/applications/new?jobId=${currentJob.id}`)}
+            onClick={() => currentJob && router.push(`/applications/new?jobId=${currentJob.id}`)}
             disabled={!currentJob}
             className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-indigo-200 bg-indigo-50 text-indigo-500 shadow-lg shadow-indigo-500/20 transition-all hover:scale-110 hover:border-indigo-400 hover:bg-indigo-100 hover:shadow-indigo-500/30 active:scale-95 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400 dark:hover:border-indigo-400 disabled:opacity-50"
             aria-label="Apply"
@@ -263,9 +271,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-zinc-400">Coming up next</p>
           <div className="overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50">
             <div className="flex items-center gap-3">
-              <img
-                src={availableJobs[safeIndex + 1].companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(availableJobs[safeIndex + 1].company)}&background=indigo&color=fff&size=64`}
-                alt={availableJobs[safeIndex + 1].company}
+              <CompanyAvatar company={availableJobs[safeIndex + 1].company}
                 className="h-8 w-8 rounded-lg object-cover bg-zinc-100 dark:bg-zinc-800"
               />
               <div className="min-w-0 flex-1">

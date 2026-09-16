@@ -14,9 +14,9 @@ export interface SearchState {
   postedWithin: '' | '24h' | '7d' | '30d';
   page: number;
 }
-const jobTypes: JobType[] = ['full_time', 'part_time', 'contract', 'internship'];
-const workModes: WorkMode[] = ['remote', 'hybrid', 'onsite'];
-const experiences: ExperienceLevel[] = ['entry', 'mid', 'senior', 'lead'];
+export const jobTypes: JobType[] = ['full_time', 'part_time', 'contract', 'internship'];
+export const workModes: WorkMode[] = ['remote', 'hybrid', 'onsite'];
+export const experiences: ExperienceLevel[] = ['entry', 'mid', 'senior', 'lead'];
 
 export function parseSearchParams(params: SearchParams): SearchState {
   const one = (key: string) => typeof params[key] === 'string' ? params[key] as string : '';

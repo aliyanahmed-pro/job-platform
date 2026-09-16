@@ -1,3 +1,4 @@
+import { CompanyAvatar } from './company-avatar';
 import { cn } from '@/lib/utils';
 import { Badge } from './badge';
 import { Card, CardContent } from './card';
@@ -28,7 +29,6 @@ export function JobCard({
   id,
   title,
   company,
-  companyLogo,
   location,
   salaryMin,
   salaryMax,
@@ -52,14 +52,12 @@ export function JobCard({
     return min && max ? `${min} – ${max}` : min || max || 'Not disclosed';
   };
 
-  const logoUrl = companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(company)}&background=indigo&color=fff&size=128`;
-
   return (
     <Card variant="elevated" hover={false} className={cn('group relative', className)}>
       <CardContent className="flex flex-col gap-4">
         {/* Header */}
         <div className="flex items-start gap-4">
-          <img src={logoUrl} alt={company} className="h-12 w-12 rounded-xl object-cover shadow-sm ring-1 ring-zinc-100 dark:ring-zinc-800 flex-shrink-0 bg-zinc-50" />
+          <CompanyAvatar company={company} className="h-12 w-12 rounded-xl object-cover shadow-sm ring-1 ring-zinc-100 dark:ring-zinc-800 flex-shrink-0 bg-zinc-50" />
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold text-zinc-900 dark:text-white leading-snug tracking-tight">{title}</h3>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">{company}</p>

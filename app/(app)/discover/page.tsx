@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { getDiscoverJobs } from '@/lib/supabase/discover';
 import { getUserStats } from '@/lib/supabase/user-stats';
-import DiscoverClient from './discover-client';
+import DiscoverFeed from './discover-feed';
+import { parseDiscoverParams } from '@/lib/jobs/discover-params';
+import type { SearchParams } from '@/lib/jobs/search-params';
 
-export default async function DiscoverPage() {
+export default async function DiscoverPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const filters = parseDiscoverParams(params);
   const [{ jobs, actionedIds, error }, stats] = await Promise.all([
-    getDiscoverJobs(),
+    getDiscoverJobs(params),
     getUserStats(),
   ]);
   return (
@@ -15,7 +19,7 @@ export default async function DiscoverPage() {
           Import Jobs
         </Link>
       </div>
-      <DiscoverClient initialSavedCount={stats.savedCount} initialJobs={jobs} initialError={error} initialActionedIds={Array.from(actionedIds)} />
+      <DiscoverFeed filters={filters} initialSavedCount={stats.savedCount} initialJobs={jobs} initialError={error} initialActionedIds={Array.from(actionedIds)} />
     </>
   );
 }
