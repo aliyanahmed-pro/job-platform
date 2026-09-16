@@ -1,14 +1,15 @@
 'use client';
 import { APPLICATION_STATUSES as STATUS_OPTIONS } from '@/lib/types';
 import { STATUS_LABELS } from '@/lib/applications/validation';
-import { useState, useMemo, useCallback, useTransition } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { updateApplicationStatus } from '@/lib/actions/applications';
+import { useApplicationStatus } from '@/lib/applications/use-application-status';
+import ApplicationsBoard from './applications-board';
 import type { Application, ApplicationStatus } from '@/lib/types';
 import type { Job } from '@/lib/types';
 
@@ -34,35 +35,11 @@ interface ApplicationsClientProps {
 
 export default function ApplicationsClient({ initialApplications, initialError }: ApplicationsClientProps) {
   const router = useRouter();
-  const applications = initialApplications;
+  const { applications, pendingIds, updateError, moveApplication: handleStatusChange } = useApplicationStatus(initialApplications);
+  const [view, setView] = useState<'list' | 'board'>('board');
   const error = initialError;
   const [filterStatus, setFilterStatus] = useState<ApplicationStatus | 'all'>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const [updateIds, setUpdateIds] = useState<Set<string>>(new Set());
-  const [updateError, setUpdateError] = useState<string | null>(null);
-
-  const handleStatusChange = useCallback((appId: string, newStatus: string) => {
-    if (!appId || isPending || updateIds.has(appId)) return;
-    setUpdateError(null);
-    setUpdateIds((prev) => new Set([...prev, appId]));
-    startTransition(async () => {
-      try {
-        const result = await updateApplicationStatus(appId, newStatus);
-        if (result.error) setUpdateError(result.error);
-        // The shared action revalidates list/detail; render the refreshed server props.
-      } catch {
-        setUpdateError('Unable to update status. Please try again.');
-      } finally {
-        setUpdateIds((prev) => {
-          const next = new Set(prev);
-          next.delete(appId);
-          return next;
-        });
-      }
-    });
-  }, [isPending, updateIds]);
-
   const filtered = useMemo(() => {
     let list = [...applications];
     if (filterStatus !== 'all') {
@@ -81,7 +58,7 @@ export default function ApplicationsClient({ initialApplications, initialError }
   }, [applications]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {/* Page header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -96,9 +73,16 @@ export default function ApplicationsClient({ initialApplications, initialError }
         </Button>
       </div>
 
+      <div role="group" aria-label="Applications view" className="flex gap-2">
+        <Button type="button" size="sm" variant={view === 'list' ? 'primary' : 'outline'}
+          aria-pressed={view === 'list'} onClick={() => setView('list')}>List</Button>
+        <Button type="button" size="sm" variant={view === 'board' ? 'primary' : 'outline'}
+          aria-pressed={view === 'board'} onClick={() => setView('board')}>Board</Button>
+      </div>
+
       {updateError && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-3 dark:border-rose-800 dark:bg-rose-950/30">
-          <p className="text-sm font-medium text-rose-700 dark:text-rose-400">{updateError}</p>
+          <p role="alert" className="text-sm font-medium text-rose-700 dark:text-rose-400">{updateError}</p>
         </div>
       )}
 
@@ -108,8 +92,8 @@ export default function ApplicationsClient({ initialApplications, initialError }
         </div>
       )}
 
-      {/* Status filter tabs */}
-      <div className="flex flex-wrap gap-2">
+      {/* The List filter is preserved while Board shows every status. */}
+      {view === 'list' && <div className="flex flex-wrap gap-2">
         <button
           onClick={() => setFilterStatus('all')}
           className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -136,9 +120,11 @@ export default function ApplicationsClient({ initialApplications, initialError }
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      {filtered.length === 0 ? (
+      {view === 'board' ? (
+        <ApplicationsBoard applications={applications} pendingIds={pendingIds} onStatusChange={handleStatusChange} />
+      ) : filtered.length === 0 ? (
         <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800">
             <svg className="h-8 w-8 text-zinc-400" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
@@ -229,8 +215,9 @@ export default function ApplicationsClient({ initialApplications, initialError }
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold text-zinc-500">Status:</span>
                         <select
+                          aria-label={'Status for ' + (app.job?.title ?? 'Manual Entry')}
                           value={app.status}
-                          disabled={isPending || updateIds.has(app.id)}
+                          disabled={pendingIds.has(app.id)}
                           className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 disabled:opacity-50"
                           onChange={(e) => { e.stopPropagation(); handleStatusChange(app.id, e.target.value); }}
                           onClick={(e) => e.stopPropagation()}
@@ -239,6 +226,7 @@ export default function ApplicationsClient({ initialApplications, initialError }
                             <option key={s} value={s}>{STATUS_LABELS[s]}</option>
                           ))}
                         </select>
+                        {pendingIds.has(app.id) && <span role="status" className="text-xs text-indigo-600">Moving...</span>}
                       </div>
                     </div>
                   )}
