@@ -234,13 +234,13 @@ test('shared validation preserves manual and paste required-field behavior', () 
   }
 });
 
-test('all optional blank cells use shared defaults', async () => {
+test('optional blank cells preserve unknown metadata', async () => {
   const db = database();
   const result = await importCsvJobs('title,company,description,location,source_url,job_type,work_mode,experience_level,salary_min,salary_max\nEngineer,Acme,,,,,,,,', 'me', db);
   assert.equal(result.importedRows, 1);
   assert.deepEqual(db.batches[0][0], {
     title: 'Engineer', company: 'Acme', description: '', location: '',
-    source_url: null, job_type: 'full_time', work_mode: 'remote', experience_level: 'mid',
+    source_url: null, job_type: null, work_mode: null, experience_level: null,
     salary_min: null, salary_max: null, source: 'csv_imported', created_by_user_id: 'me', match_score: null,
   });
 });

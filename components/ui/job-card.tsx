@@ -12,9 +12,9 @@ interface JobCardProps {
   location: string;
   salaryMin?: number;
   salaryMax?: number;
-  jobType: JobType;
-  experienceLevel: string;
-  workMode: WorkMode;
+  jobType: JobType | null;
+  experienceLevel: string | null;
+  workMode: WorkMode | null;
   description: string;
   postedAt: string | null;
   matchScore?: number;
@@ -46,9 +46,9 @@ export function JobCard({
 }: JobCardProps) {
   const postedDate = postedAt ? new Date(postedAt) : null;
   const formatSalary = () => {
-    if (!salaryMin && !salaryMax) return 'Not disclosed';
-    const min = salaryMin ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMin) : '';
-    const max = salaryMax ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMax) : '';
+    if (salaryMin == null && salaryMax == null) return 'Not disclosed';
+    const min = salaryMin != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMin) : '';
+    const max = salaryMax != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMax) : '';
     return min && max ? `${min} – ${max}` : min || max || 'Not disclosed';
   };
 
@@ -74,9 +74,9 @@ export function JobCard({
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2">
-          <Badge variant={workMode} size="sm">{workMode.replace('_', ' ')}</Badge>
-          <Badge variant={jobType} size="sm">{jobType.replace('_', ' ')}</Badge>
-          <Badge variant="outline" size="sm">{experienceLevel}</Badge>
+          <Badge variant={workMode ?? 'outline'} size="sm">{workMode?.replace('_', ' ') ?? 'Work mode unknown'}</Badge>
+          <Badge variant={jobType ?? 'outline'} size="sm">{jobType?.replace('_', ' ') ?? 'Job type unknown'}</Badge>
+          <Badge variant="outline" size="sm">{experienceLevel ?? 'Experience unknown'}</Badge>
         </div>
 
         {/* Details */}

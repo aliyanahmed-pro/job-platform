@@ -14,10 +14,10 @@ export function formatCurrency(value: number, currency = 'USD') {
 }
 
 export function formatSalaryRange(min?: number, max?: number, currency = 'USD') {
-  if (!min && !max) return null;
-  if (min && max) return `${formatCurrency(min, currency)} – ${formatCurrency(max, currency)}`;
-  if (min) return `From ${formatCurrency(min, currency)}`;
-  if (max) return `Up to ${formatCurrency(max, currency)}`;
+  if (min == null && max == null) return null;
+  if (min != null && max != null) return `${formatCurrency(min, currency)} – ${formatCurrency(max, currency)}`;
+  if (min != null) return `From ${formatCurrency(min, currency)}`;
+  if (max != null) return `Up to ${formatCurrency(max, currency)}`;
   return null;
 }
 

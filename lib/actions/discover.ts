@@ -10,6 +10,7 @@ export async function saveJobAction(jobId: string, action: JobAction) {
     return { error: 'You must be signed in to perform this action.' };
   }
 
+  if (action !== 'saved' && action !== 'passed') return { error: 'Invalid job action.' };
   const userId = claims.sub;
 
   // Verify the job exists and is accessible to the current user

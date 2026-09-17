@@ -23,7 +23,7 @@ function getExtension(filename: string): string {
 function signatureForExtension(extension: string): Buffer | null {
   switch (extension) {
     case 'pdf':
-      return Buffer.from([0x25, 0x50, 0x44, 0x46]); // %PDF
+      return Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2D]); // %PDF-
     case 'doc':
       return Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]); // OLE2 Compound Document
     case 'docx':
@@ -105,214 +105,124 @@ function sanitizeFilename(originalName: string): string {
     .slice(0, 255) || 'resume';
 }
 
-async function ensureProfileExists(supabase: Awaited<ReturnType<typeof createClient>>, userId: string): Promise<{ exists: boolean; error?: string }> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('id', userId)
-    .single();
+type ResumeClient = Awaited<ReturnType<typeof createClient>>;
 
-  if (error && error.code === 'PGRST116') {
-    return { exists: false };
-  }
-  if (error) {
-    return { exists: false, error: error.message };
-  }
+// Accept legacy bare filenames, but never reinterpret another folder as ours.
+function ownedObjectPath(path: string, userId: string): string | null {
+  const segments = path.split('/');
+  if (segments.some(segment => !segment || segment === '.' || segment === '..') || path.includes('\\')) return null;
+  if (segments.length === 1) return userId + '/' + path;
+  return segments[0] === userId ? path : null;
+}
 
-  return { exists: !!data };
+async function removeObject(supabase: ResumeClient, path: string): Promise<boolean> {
+  try {
+    const { error } = await supabase.storage.from(BUCKET_ID).remove([path]);
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export async function uploadResume(formData: FormData): Promise<{ success: true; message?: string } | { success: false; error: string }> {
-  const claims = await getClaims();
-  if (!claims || !claims.sub) {
-    return { success: false, error: 'You must be signed in to upload a resume.' };
-  }
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { success: false, error: 'You must be signed in to upload a resume.' };
+    const userId = claims.sub;
+    const file = formData instanceof FormData ? formData.get('resume') : null;
+    if (!(file instanceof File) || !file.size) return { success: false, error: 'Please select a file to upload.' };
+    if (file.size > MAX_FILE_SIZE) return { success: false, error: 'File exceeds 10 MiB limit.' };
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const validation = await validateFile(buffer, file.name);
+    if (!validation.valid) return { success: false, error: validation.error! };
 
-  const userId = claims.sub;
-  const file = formData.get('resume') as File | null;
-
-  if (!file || file.size === 0) {
-    return { success: false, error: 'Please select a file to upload.' };
-  }
-
-  const supabase = await createClient();
-
-  // Check that a profiles row exists; do not create a stub
-  const profileCheck = await ensureProfileExists(supabase, userId);
-  if (!profileCheck.exists) {
-    if (profileCheck.error) {
-      return { success: false, error: profileCheck.error };
-    }
-    return { success: false, error: 'Profile not found. Please save your profile first.' };
-  }
-
-  // Read file into a buffer
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const buffer = Buffer.from(bytes);
-
-  // Validate extension, MIME type, and file signature
-  const validation = await validateFile(buffer, file.name);
-  if (!validation.valid) {
-    return { success: false, error: validation.error! };
-  }
-
-  // Generate collision-resistant filename preserving extension
-  const safeFilename = collisionResistantFilename(file.name);
-  const objectPath = `${userId}/${safeFilename}`;
-
-  // Upload to Supabase Storage
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET_ID)
-    .upload(objectPath, buffer, {
-      contentType: file.type || (() => {
-        switch (getExtension(file.name)) {
-          case 'pdf': return 'application/pdf';
-          case 'doc': return 'application/msword';
-          case 'docx': return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          default: return '';
-        }
-      })(),
-      upsert: false,
+    const supabase = await createClient();
+    // Snapshot before upload; the conditional write below detects concurrent changes.
+    const { data: profile, error: readError } = await supabase.from('profiles')
+      .select('resume_storage_path').eq('id', userId).maybeSingle();
+    if (readError) return { success: false, error: 'Unable to load your profile. Please try again.' };
+    if (!profile) return { success: false, error: 'Profile not found. Please save your profile first.' };
+    const oldPath: string | null = profile.resume_storage_path ?? null;
+    const oldObjectPath = oldPath ? ownedObjectPath(oldPath, userId) : null;
+    if (oldPath && !oldObjectPath) return { success: false, error: 'Invalid resume path. Please contact support.' };
+    const objectPath = userId + '/' + collisionResistantFilename(file.name);
+    const contentTypes: Record<string, string> = {
+      pdf: 'application/pdf', doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    };
+    const { error: uploadError } = await supabase.storage.from(BUCKET_ID).upload(objectPath, buffer, {
+      contentType: contentTypes[getExtension(file.name)], upsert: false,
     });
+    if (uploadError) return { success: false, error: 'Unable to confirm resume upload. Reload your profile before retrying.' };
 
-  if (uploadError) {
-    return { success: false, error: `Failed to upload resume: ${uploadError.message}` };
-  }
-
-  // Load current resume_storage_path from the DB
-  const { data: currentProfile, error: fetchError } = await supabase
-    .from('profiles')
-    .select('resume_storage_path')
-    .eq('id', userId)
-    .single();
-
-  if (fetchError && fetchError.code !== 'PGRST116') {
-    // Rollback: delete the newly uploaded file
-    await supabase.storage.from(BUCKET_ID).remove([objectPath]).catch(() => {});
-    return { success: false, error: 'Failed to read profile. Upload rolled back.' };
-  }
-
-  const oldPath = currentProfile?.resume_storage_path ?? null;
-
-  // Update DB with new path and sanitized original filename
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ resume_storage_path: objectPath, resume_original_filename: sanitizeFilename(file.name), updated_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (updateError) {
-    // Rollback: delete the newly uploaded file
-    await supabase.storage.from(BUCKET_ID).remove([objectPath]).catch(() => {});
-    return { success: false, error: 'Failed to update profile. Upload rolled back.' };
-  }
-
-  // Delete old file if one existed
-  let cleanupWarning: string | undefined;
-  if (oldPath) {
-    const oldObjectPath = oldPath.startsWith(`${userId}/`) ? oldPath : `${userId}/${oldPath}`;
-    const { error: deleteError } = await supabase.storage.from(BUCKET_ID).remove([oldObjectPath]);
-    if (deleteError) {
-      cleanupWarning = 'Resume replaced successfully, but failed to delete the previous file. Please contact support.';
+    let update = supabase.from('profiles').update({
+      resume_storage_path: objectPath, resume_original_filename: sanitizeFilename(file.name),
+      updated_at: new Date().toISOString(),
+    }).eq('id', userId);
+    update = oldPath === null ? update.is('resume_storage_path', null) : update.eq('resume_storage_path', oldPath);
+    const { data: updated, error: updateError } = await update.select('id').maybeSingle();
+    // A lost response can hide a committed update. Never delete the new file on
+    // an ambiguous error: it might now be the active resume.
+    if (updateError) return { success: false, error: 'Unable to confirm profile update. Reload your profile before retrying; an unused upload may need cleanup.' };
+    if (!updated) {
+      const cleaned = await removeObject(supabase, objectPath);
+      return { success: false, error: 'Profile changed during upload. Reload and try again.' +
+        (cleaned ? '' : ' The unused upload could not be deleted. Please contact support.') };
     }
+    const cleaned = !oldObjectPath || await removeObject(supabase, oldObjectPath);
+    revalidatePath('/profile');
+    return cleaned ? { success: true } : {
+      success: true, message: 'Resume replaced, but the previous file could not be deleted. Please contact support.',
+    };
+  } catch {
+    return { success: false, error: 'Unable to confirm resume upload. Reload your profile before retrying; an unused upload may need cleanup.' };
   }
-
-  revalidatePath('/profile');
-
-  if (cleanupWarning) {
-    return { success: true, message: cleanupWarning };
-  }
-  return { success: true };
 }
 
 export async function removeResume(): Promise<{ success: true; warning?: string } | { success: false; error: string }> {
-  const claims = await getClaims();
-  if (!claims || !claims.sub) {
-    return { success: false, error: 'You must be signed in to remove a resume.' };
-  }
-
-  const userId = claims.sub;
-  const supabase = await createClient();
-
-  // Load current resume_storage_path server-side
-  const { data: currentProfile, error: fetchError } = await supabase
-    .from('profiles')
-    .select('resume_storage_path')
-    .eq('id', userId)
-    .single();
-
-  if (fetchError && fetchError.code !== 'PGRST116') {
-    return { success: false, error: 'Failed to load profile.' };
-  }
-
-  const currentPath = currentProfile?.resume_storage_path ?? null;
-
-  if (!currentPath) {
-    return { success: false, error: 'No resume to remove.' };
-  }
-
-  // Clear DB path and original filename
-  const { error: updateError } = await supabase
-    .from('profiles')
-    .update({ resume_storage_path: null, resume_original_filename: null, updated_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (updateError) {
-    return { success: false, error: 'Failed to clear resume from profile.' };
-  }
-
-  // Delete the storage object
-  const objectPath = currentPath.startsWith(`${userId}/`) ? currentPath : `${userId}/${currentPath}`;
-  const { error: deleteError } = await supabase.storage.from(BUCKET_ID).remove([objectPath]);
-
-  if (deleteError) {
-    // Keep DB path cleared, return cleanup warning
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { success: false, error: 'You must be signed in to remove a resume.' };
+    const userId = claims.sub;
+    const supabase = await createClient();
+    const { data: profile, error: readError } = await supabase.from('profiles')
+      .select('resume_storage_path').eq('id', userId).maybeSingle();
+    if (readError) return { success: false, error: 'Unable to load your profile.' };
+    const currentPath: string | null = profile?.resume_storage_path ?? null;
+    if (!currentPath) return { success: false, error: 'No resume to remove.' };
+    const objectPath = ownedObjectPath(currentPath, userId);
+    if (!objectPath) return { success: false, error: 'Invalid resume path. Please contact support.' };
+    const { data: updated, error: updateError } = await supabase.from('profiles').update({
+      resume_storage_path: null, resume_original_filename: null, updated_at: new Date().toISOString(),
+    }).eq('id', userId).eq('resume_storage_path', currentPath).select('id').maybeSingle();
+    if (updateError) return { success: false, error: 'Unable to confirm resume removal. Reload your profile; the storage file has been retained.' };
+    if (!updated) return { success: false, error: 'Profile changed during removal. Reload and try again.' };
+    const cleaned = await removeObject(supabase, objectPath);
     revalidatePath('/profile');
-    return {
-      success: true,
-      warning: 'Resume removed from your profile, but failed to delete the storage file. Please contact support to clean up the file.',
+    return cleaned ? { success: true } : {
+      success: true, warning: 'Resume removed from your profile, but the file could not be deleted. Please contact support.',
     };
+  } catch {
+    return { success: false, error: 'Unable to confirm resume removal. Reload your profile before retrying.' };
   }
-
-  revalidatePath('/profile');
-
-  return { success: true };
 }
 
 export async function getSignedResumeUrl(): Promise<{ url: string | null } | { success: false; error: string }> {
-  const claims = await getClaims();
-  if (!claims || !claims.sub) {
-    return { success: false, error: 'You must be signed in.' };
-  }
-
-  const userId = claims.sub;
-  const supabase = await createClient();
-
-  // Load current resume_storage_path server-side
-  const { data: currentProfile, error: fetchError } = await supabase
-    .from('profiles')
-    .select('resume_storage_path')
-    .eq('id', userId)
-    .single();
-
-  if (fetchError && fetchError.code !== 'PGRST116') {
-    return { success: false, error: 'Failed to load profile.' };
-  }
-
-  const currentPath = currentProfile?.resume_storage_path ?? null;
-
-  if (!currentPath) {
-    return { url: null };
-  }
-
-  const objectPath = currentPath.startsWith(`${userId}/`) ? currentPath : `${userId}/${currentPath}`;
-
-  const { data, error } = await supabase.storage
-    .from(BUCKET_ID)
-    .createSignedUrl(objectPath, SIGNED_URL_EXPIRY);
-
-  if (error) {
+  try {
+    const claims = await getClaims();
+    if (!claims?.sub) return { success: false, error: 'You must be signed in.' };
+    const supabase = await createClient();
+    const { data: profile, error: readError } = await supabase.from('profiles')
+      .select('resume_storage_path').eq('id', claims.sub).maybeSingle();
+    if (readError) return { success: false, error: 'Failed to load profile.' };
+    if (!profile?.resume_storage_path) return { url: null };
+    const objectPath = ownedObjectPath(profile.resume_storage_path, claims.sub);
+    if (!objectPath) return { success: false, error: 'Invalid resume path.' };
+    const { data, error } = await supabase.storage.from(BUCKET_ID)
+      .createSignedUrl(objectPath, SIGNED_URL_EXPIRY, { download: true });
+    if (error || !data) return { success: false, error: 'Failed to generate signed URL.' };
+    return { url: data.signedUrl };
+  } catch {
     return { success: false, error: 'Failed to generate signed URL.' };
   }
-
-  return { url: data.signedUrl };
 }

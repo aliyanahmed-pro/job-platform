@@ -22,9 +22,9 @@ export interface Job {
   location: string;
   salaryMin?: number;
   salaryMax?: number;
-  jobType: JobType;
-  experienceLevel: ExperienceLevel;
-  workMode: WorkMode;
+  jobType: JobType | null;
+  experienceLevel: ExperienceLevel | null;
+  workMode: WorkMode | null;
   description: string;
   requirements: string[];
   // Actual source/employer posting date; null when unknown (not the row's created_at).

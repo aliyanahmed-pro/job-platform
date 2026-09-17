@@ -1,8 +1,6 @@
 import type { JobType, WorkMode, ExperienceLevel } from '../types';
 
-const JOB_TYPE_OPTIONS: JobType[] = ['full_time', 'part_time', 'contract', 'internship'];
-const WORK_MODE_OPTIONS: WorkMode[] = ['remote', 'hybrid', 'onsite'];
-const EXPERIENCE_OPTIONS: ExperienceLevel[] = ['entry', 'mid', 'senior', 'lead'];
+import { jobTypes as JOB_TYPE_OPTIONS, workModes as WORK_MODE_OPTIONS, experiences as EXPERIENCE_OPTIONS } from './search-params';
 
 export interface CreateJobFormData {
   title: string;
@@ -46,7 +44,7 @@ export function validateJob(form: CreateJobFormData, source: 'user_manual' | 'us
 
   // Validate enums
   const jobTypeRaw = (form.jobType ?? '').trim();
-  let jobType: JobType = 'full_time';
+  let jobType: JobType | null = null;
   if (jobTypeRaw) {
     if (!JOB_TYPE_OPTIONS.includes(jobTypeRaw as JobType)) {
       return { error: 'Invalid job type selected.' };
@@ -55,7 +53,7 @@ export function validateJob(form: CreateJobFormData, source: 'user_manual' | 'us
   }
 
   const experienceLevelRaw = (form.experienceLevel ?? '').trim();
-  let experienceLevel: ExperienceLevel = 'mid';
+  let experienceLevel: ExperienceLevel | null = null;
   if (experienceLevelRaw) {
     if (!EXPERIENCE_OPTIONS.includes(experienceLevelRaw as ExperienceLevel)) {
       return { error: 'Invalid experience level selected.' };
@@ -64,7 +62,7 @@ export function validateJob(form: CreateJobFormData, source: 'user_manual' | 'us
   }
 
   const workModeRaw = (form.workMode ?? '').trim();
-  let workMode: WorkMode = 'remote';
+  let workMode: WorkMode | null = null;
   if (workModeRaw) {
     if (!WORK_MODE_OPTIONS.includes(workModeRaw as WorkMode)) {
       return { error: 'Invalid work mode selected.' };

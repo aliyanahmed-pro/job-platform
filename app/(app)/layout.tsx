@@ -1,9 +1,14 @@
+import { getClaims } from '@/lib/auth/claims';
+import { redirect } from 'next/navigation';
 import { SidebarNav } from '@/components/layout/sidebar';
 import { getCurrentUserProfile } from '@/lib/supabase/profile';
 import { getUserStats } from '@/lib/supabase/user-stats';
 import { Home, Search, Bookmark, ClipboardList, Forward, User } from 'lucide-react';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const claims = await getClaims();
+  if (!claims?.sub) redirect('/login');
+
   const [{ profile, email }, stats] = await Promise.all([
     getCurrentUserProfile(),
     getUserStats(),

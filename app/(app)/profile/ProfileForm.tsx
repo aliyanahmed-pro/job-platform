@@ -3,6 +3,7 @@ import { useState, useTransition, useEffect, useRef } from 'react';
 import { Camera, Save, ChevronDown, ChevronUp, AlertCircle, CheckCircle2, Upload, FileText, Trash2, Loader2, Replace } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { signOut } from '@/lib/actions/auth';
 import { saveProfile } from '@/app/actions/profile';
 import { uploadResume, removeResume, getSignedResumeUrl } from '@/app/actions/resume';
 import type { UserProfile, JobType, ExperienceLevel } from '@/lib/types';
@@ -102,10 +103,10 @@ export function ProfileForm({ profile, applicationCount }: ProfileFormProps) {
       payload.set('experienceLevel', formData.experienceLevel);
       payload.set('preferredJobTypes', JSON.stringify(formData.preferredJobTypes));
       payload.set('preferredLocations', JSON.stringify(formData.preferredLocations));
-      if (formData.desiredSalaryMin) {
+      if (formData.desiredSalaryMin !== undefined) {
         payload.set('desiredSalaryMin', String(formData.desiredSalaryMin));
       }
-      if (formData.desiredSalaryMax) {
+      if (formData.desiredSalaryMax !== undefined) {
         payload.set('desiredSalaryMax', String(formData.desiredSalaryMax));
       }
       payload.set('jobPreferencesKeywords', JSON.stringify(formData.jobPreferencesKeywords));
@@ -127,8 +128,8 @@ export function ProfileForm({ profile, applicationCount }: ProfileFormProps) {
             preferredJobTypes: (result.data.preferred_job_types as JobType[]) ?? formData.preferredJobTypes,
             preferredLocations: (result.data.preferred_locations as string[]) ?? formData.preferredLocations,
             experienceLevel: ((result.data.experience_level as ExperienceLevel | null) ?? formData.experienceLevel) || '',
-            desiredSalaryMin: result.data.desired_salary_min ?? formData.desiredSalaryMin,
-            desiredSalaryMax: result.data.desired_salary_max ?? formData.desiredSalaryMax,
+            desiredSalaryMin: result.data.desired_salary_min ?? undefined,
+            desiredSalaryMax: result.data.desired_salary_max ?? undefined,
             jobPreferencesKeywords: (result.data.job_preferences_keywords as string[]) ?? formData.jobPreferencesKeywords,
             profileCompleteness: result.data.profile_completeness ?? formData.profileCompleteness,
           });
@@ -545,6 +546,11 @@ export function ProfileForm({ profile, applicationCount }: ProfileFormProps) {
           </div>
         )}
       </div>
+
+      <Button variant="outline" disabled={pending} onClick={() => startTransition(async () => {
+        const result = await signOut();
+        setFeedback({ type: 'error', message: result.error });
+      })}>Sign out</Button>
 
       {/* Action buttons */}
       {isEditing && (

@@ -2,33 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
 import { parseDiscoverParams } from '@/lib/jobs/discover-params';
 import { literalPattern, type SearchParams } from '@/lib/jobs/search-params';
+import { jobTypes, workModes, experiences } from '@/lib/jobs/search-params';
 import type { Job } from '@/lib/types';
-
-function normalizeJobType(raw: string): Job['jobType'] {
-  const s = (raw ?? '').toLowerCase().replace(/[-\s]/g, '_').trim();
-  if (s === 'full_time' || s === 'fulltime') return 'full_time';
-  if (s === 'part_time' || s === 'parttime') return 'part_time';
-  if (s === 'contract') return 'contract';
-  if (s === 'internship') return 'internship';
-  return 'full_time';
-}
-
-function normalizeWorkMode(raw: string): Job['workMode'] {
-  const s = (raw ?? '').toLowerCase().replace(/[-\s]/g, '').trim();
-  if (s === 'remote') return 'remote';
-  if (s === 'hybrid') return 'hybrid';
-  if (s === 'onsite' || s === 'on_site') return 'onsite';
-  return 'remote';
-}
-
-function normalizeExperienceLevel(raw: string): Job['experienceLevel'] {
-  const s = (raw ?? '').toLowerCase().trim();
-  if (s === 'entry' || s === 'entry_level') return 'entry';
-  if (s === 'mid' || s === 'mid_level') return 'mid';
-  if (s === 'senior') return 'senior';
-  if (s === 'lead' || s === 'lead_principal' || s === 'principal') return 'lead';
-  return 'entry';
-}
 
 function mapDbToJob(row: Record<string, unknown>): Job {
   return {
@@ -39,9 +14,9 @@ function mapDbToJob(row: Record<string, unknown>): Job {
     location: (row.location as string) ?? '',
     salaryMin: (row.salary_min as number) ?? undefined,
     salaryMax: (row.salary_max as number) ?? undefined,
-    jobType: normalizeJobType(row.job_type as string),
-    experienceLevel: normalizeExperienceLevel(row.experience_level as string),
-    workMode: normalizeWorkMode(row.work_mode as string),
+    jobType: jobTypes.find(value => value === row.job_type) ?? null,
+    experienceLevel: experiences.find(value => value === row.experience_level) ?? null,
+    workMode: workModes.find(value => value === row.work_mode) ?? null,
     description: (row.description as string) ?? '',
     requirements: [],
     postedAt: (row.posted_at as string | null) ?? null,

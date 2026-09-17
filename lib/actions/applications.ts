@@ -84,7 +84,9 @@ export async function createApplicationAction(form: CreateApplicationFormData) {
     }
 
     // Trim/sanitize notes
-    const notes = (form.notes ?? '').trim() || null;
+    const validatedNotes = validateNotes(form.notes ?? '');
+    if (validatedNotes.error) return { error: validatedNotes.error };
+    const notes = validatedNotes.notes;
 
     // Insert using normal authenticated Supabase client; RLS handles ownership
     const { error: insertError } = await supabase

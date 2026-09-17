@@ -46,3 +46,15 @@ export async function signUp(_prevState: unknown, formData: FormData) {
 
   redirect('/discover');
 }
+
+// The SSR client propagates session-cookie deletions to the action response.
+export async function signOut(): Promise<{ error: string } | never> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) return { error: 'Unable to sign out. Please try again.' };
+  } catch {
+    return { error: 'Unable to sign out. Please try again.' };
+  }
+  redirect('/login');
+}

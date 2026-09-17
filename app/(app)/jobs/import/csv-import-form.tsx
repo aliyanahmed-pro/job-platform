@@ -46,7 +46,7 @@ export function CsvImportForm() {
         <p className="text-zinc-500">Headers ignore case and surrounding spaces. Other columns are ignored. Location and description may be blank.</p>
         <details className="text-zinc-500">
           <summary className="cursor-pointer">Allowed values and duplicate matching</summary>
-          <p className="mt-2">job_type: full_time, part_time, contract, internship. work_mode: remote, hybrid, onsite. experience_level: entry, mid, senior, lead. Blank values default to full_time, remote, and mid.</p>
+          <p className="mt-2">job_type: full_time, part_time, contract, internship. work_mode: remote, hybrid, onsite. experience_level: entry, mid, senior, lead. Blank values remain unknown.</p>
           <p className="mt-2">Salaries must be non-negative whole numbers; source_url must use http or https. Jobs match duplicates by URL when supplied, otherwise by title, company, and location, ignoring case and repeated whitespace. Only your private jobs and this CSV are compared.</p>
         </details>
       </div>

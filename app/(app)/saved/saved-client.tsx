@@ -40,7 +40,7 @@ export default function SavedClient({ initialJobs, initialError }: SavedClientPr
     setActionError(null);
     setUnsavedIds((prev) => new Set([...prev, jobId]));
     startTransition(async () => {
-      const result = await unsaveJobAction(jobId);
+      const result = await unsaveJobAction(jobId).catch(() => ({ error: 'Unable to confirm removal. Please try again.' }));
       if (result.error) {
         setActionError(result.error);
         setUnsavedIds((prev) => {
@@ -140,8 +140,6 @@ export default function SavedClient({ initialJobs, initialError }: SavedClientPr
               <JobCard
                 {...job}
                 saved
-                onSave={() => {}}
-                onPass={() => {}}
                 className="transition-opacity duration-300"
               />
               <button

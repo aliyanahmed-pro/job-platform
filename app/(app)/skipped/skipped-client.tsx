@@ -41,7 +41,7 @@ export default function SkippedClient({ initialJobs, initialError }: SkippedClie
     setActionError(null);
     setUndoIds((prev) => new Set([...prev, jobId]));
     startTransition(async () => {
-      const result = await undoPassAction(jobId);
+      const result = await undoPassAction(jobId).catch(() => ({ error: 'Unable to confirm restore. Please try again.' }));
       if (result.error) {
         setActionError(result.error);
         setUndoIds((prev) => {
@@ -159,9 +159,9 @@ export default function SkippedClient({ initialJobs, initialError }: SkippedClie
 
                   {/* Badges */}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Badge variant={job.workMode} size="sm">{job.workMode.replace('_', ' ')}</Badge>
-                    <Badge variant={job.jobType} size="sm">{job.jobType.replace('_', ' ')}</Badge>
-                    <Badge variant="outline" size="sm">{job.experienceLevel}</Badge>
+                    <Badge variant={job.workMode ?? 'outline'} size="sm">{job.workMode?.replace('_', ' ') ?? 'Work mode unknown'}</Badge>
+                    <Badge variant={job.jobType ?? 'outline'} size="sm">{job.jobType?.replace('_', ' ') ?? 'Job type unknown'}</Badge>
+                    <Badge variant="outline" size="sm">{job.experienceLevel ?? 'Experience unknown'}</Badge>
                   </div>
 
                   {/* Details */}
