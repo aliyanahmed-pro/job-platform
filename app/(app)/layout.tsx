@@ -1,11 +1,18 @@
+import { getClaims } from '@/lib/auth/claims';
+import { redirect } from 'next/navigation';
 import { SidebarNav } from '@/components/layout/sidebar';
-import { mockJobActions, mockApplications } from '@/lib/mock';
+import { getCurrentUserProfile } from '@/lib/supabase/profile';
+import { getUserStats } from '@/lib/supabase/user-stats';
 import { Home, Search, Bookmark, ClipboardList, Forward, User } from 'lucide-react';
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  // Mock auth check — in production this would verify session cookie
-  const savedCount = mockJobActions.filter((a) => a.action === 'saved').length;
-  const appliedCount = mockApplications.length;
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const claims = await getClaims();
+  if (!claims?.sub) redirect('/login');
+
+  const [{ profile, email }, stats] = await Promise.all([
+    getCurrentUserProfile(),
+    getUserStats(),
+  ]);
 
   const mobileNavItems = [
     { label: 'Discover', href: '/discover', icon: Home },
@@ -18,7 +25,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-zinc-50 via-white to-zinc-50 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950">
-      <SidebarNav />
+      <SidebarNav profile={profile} email={email} stats={stats} />
       <main className="min-h-screen lg:ml-64 lg:pl-12 lg:pr-12 pb-20 lg:pb-8">
         {/* Mobile header */}
         <div className="flex items-center justify-between px-6 py-4 lg:hidden">
@@ -29,8 +36,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <span className="text-lg font-extrabold tracking-tight">JobSeek</span>
           </a>
           <div className="flex gap-3 text-xs font-medium text-zinc-500">
-            <span className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">Saved {savedCount}</span>
-            <span className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">Applied {appliedCount}</span>
+            <span className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">Saved {stats.savedCount ?? 'Unavailable'}</span>
+            <span className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">Applied {stats.applicationCount ?? 'Unavailable'}</span>
           </div>
         </div>
 

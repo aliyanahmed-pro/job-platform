@@ -1,3 +1,4 @@
+import { CompanyAvatar } from './company-avatar';
 import { cn } from '@/lib/utils';
 import { Badge } from './badge';
 import { Card, CardContent } from './card';
@@ -11,11 +12,11 @@ interface JobCardProps {
   location: string;
   salaryMin?: number;
   salaryMax?: number;
-  jobType: JobType;
-  experienceLevel: string;
-  workMode: WorkMode;
+  jobType: JobType | null;
+  experienceLevel: string | null;
+  workMode: WorkMode | null;
   description: string;
-  postedAt: string;
+  postedAt: string | null;
   matchScore?: number;
   saved?: boolean;
   className?: string;
@@ -28,7 +29,6 @@ export function JobCard({
   id,
   title,
   company,
-  companyLogo,
   location,
   salaryMin,
   salaryMax,
@@ -44,21 +44,20 @@ export function JobCard({
   onSave,
   className,
 }: JobCardProps) {
+  const postedDate = postedAt ? new Date(postedAt) : null;
   const formatSalary = () => {
-    if (!salaryMin && !salaryMax) return 'Not disclosed';
-    const min = salaryMin ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMin) : '';
-    const max = salaryMax ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMax) : '';
+    if (salaryMin == null && salaryMax == null) return 'Not disclosed';
+    const min = salaryMin != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMin) : '';
+    const max = salaryMax != null ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(salaryMax) : '';
     return min && max ? `${min} – ${max}` : min || max || 'Not disclosed';
   };
-
-  const logoUrl = companyLogo || `https://ui-avatars.com/api/?name=${encodeURIComponent(company)}&background=indigo&color=fff&size=128`;
 
   return (
     <Card variant="elevated" hover={false} className={cn('group relative', className)}>
       <CardContent className="flex flex-col gap-4">
         {/* Header */}
         <div className="flex items-start gap-4">
-          <img src={logoUrl} alt={company} className="h-12 w-12 rounded-xl object-cover shadow-sm ring-1 ring-zinc-100 dark:ring-zinc-800 flex-shrink-0 bg-zinc-50" />
+          <CompanyAvatar company={company} className="h-12 w-12 rounded-xl object-cover shadow-sm ring-1 ring-zinc-100 dark:ring-zinc-800 flex-shrink-0 bg-zinc-50" />
           <div className="min-w-0 flex-1">
             <h3 className="text-base font-bold text-zinc-900 dark:text-white leading-snug tracking-tight">{title}</h3>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">{company}</p>
@@ -75,9 +74,9 @@ export function JobCard({
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2">
-          <Badge variant={workMode} size="sm">{workMode.replace('_', ' ')}</Badge>
-          <Badge variant={jobType} size="sm">{jobType.replace('_', ' ')}</Badge>
-          <Badge variant="outline" size="sm">{experienceLevel}</Badge>
+          <Badge variant={workMode ?? 'outline'} size="sm">{workMode?.replace('_', ' ') ?? 'Work mode unknown'}</Badge>
+          <Badge variant={jobType ?? 'outline'} size="sm">{jobType?.replace('_', ' ') ?? 'Job type unknown'}</Badge>
+          <Badge variant="outline" size="sm">{experienceLevel ?? 'Experience unknown'}</Badge>
         </div>
 
         {/* Details */}
@@ -94,7 +93,7 @@ export function JobCard({
 
         {/* Footer */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">Posted {new Date(postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+          <span className="text-[11px] text-zinc-400 dark:text-zinc-500">{postedDate && !Number.isNaN(postedDate.getTime()) ? `Posted ${postedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Posted date unknown'}</span>
           <div className="flex items-center gap-2">
             {onPass && (
               <button

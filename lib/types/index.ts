@@ -4,18 +4,15 @@
 export type JobType = 'full_time' | 'part_time' | 'contract' | 'internship';
 export type ExperienceLevel = 'entry' | 'mid' | 'senior' | 'lead';
 export type WorkMode = 'remote' | 'hybrid' | 'onsite';
-export type JobSource = 'curated' | 'user_imported' | 'user_pasted' | 'csv_imported';
+export type JobSource = 'curated' | 'user_manual' | 'user_imported' | 'user_pasted' | 'csv_imported';
 export type JobAction = 'passed' | 'saved';
 
-export type ApplicationStatus =
-  | 'wishlist'
-  | 'applied'
-  | 'interview'
-  | 'offer'
-  | 'hired'
-  | 'rejected'
-  | 'no_response'
-  | 'withdrawn';
+export const APPLICATION_STATUSES = [
+  'wishlist', 'applied', 'interview', 'offer', 'hired', 'rejected', 'no_response', 'withdrawn',
+] as const;
+export type ApplicationStatus = typeof APPLICATION_STATUSES[number];
+export const COMMUNICATION_DIRECTIONS = ['inbound', 'outbound'] as const;
+export type CommunicationDirection = typeof COMMUNICATION_DIRECTIONS[number];
 
 export interface Job {
   id: string;
@@ -25,12 +22,13 @@ export interface Job {
   location: string;
   salaryMin?: number;
   salaryMax?: number;
-  jobType: JobType;
-  experienceLevel: ExperienceLevel;
-  workMode: WorkMode;
+  jobType: JobType | null;
+  experienceLevel: ExperienceLevel | null;
+  workMode: WorkMode | null;
   description: string;
   requirements: string[];
-  postedAt: string;
+  // Actual source/employer posting date; null when unknown (not the row's created_at).
+  postedAt: string | null;
   source: JobSource;
   createdByUserId?: string;
   matchScore?: number;
@@ -43,9 +41,11 @@ export interface UserProfile {
   location: string;
   bio: string;
   resumeUrl?: string;
+  resumeStoragePath: string | null;
+  resumeOriginalFilename: string | null;
   preferredJobTypes: JobType[];
   preferredLocations: string[];
-  experienceLevel: ExperienceLevel;
+  experienceLevel: ExperienceLevel | '';
   desiredSalaryMin?: number;
   desiredSalaryMax?: number;
   jobPreferencesKeywords: string[];
@@ -65,14 +65,14 @@ export interface JobActionRecord {
 export interface Application {
   id: string;
   userId: string;
-  jobId: string;
+  jobId: string | null;
   job?: Job;
-  appliedAt: string;
+  appliedAt: string | null;
   status: ApplicationStatus;
-  notes: string;
-  externalApplyUrl?: string;
-  aiResumeTailoring?: string;
-  aiCoverLetterDraft?: string;
+  notes: string | null;
+  externalApplyUrl?: string | null;
+  aiResumeTailoring?: string | null;
+  aiCoverLetterDraft?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -81,10 +81,10 @@ export interface ApplicationCommunication {
   id: string;
   userId: string;
   applicationId: string;
-  direction: 'inbound' | 'outbound';
-  subject: string;
-  contentSnippet: string;
-  communicationDate: string;
+  direction: CommunicationDirection;
+  subject: string | null;
+  contentSnippet: string | null;
+  communicationDate: string | null;
   createdAt: string;
 }
 
