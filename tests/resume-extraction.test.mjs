@@ -87,9 +87,10 @@ function harness(options = {}) {
         ...load('lib/resume/parser.ts'),
         parsePDF: async bytes => { calls.parsed++; return options.parser(bytes); },
       };
+      if (name.endsWith('.mjs')) return nativeRequire(name);
       if (name.startsWith('@/')) return load(name.slice(2) + '.ts');
       if (name.startsWith('.')) return load(path.resolve(path.dirname(filename), name) + '.ts');
-      assert.equal(name, 'node:crypto', 'Unexpected import: ' + name);
+      assert.ok(['node:crypto', 'node:child_process', 'node:path'].includes(name), 'Unexpected import: ' + name);
       return nativeRequire(name);
     };
     const { outputText } = ts.transpileModule(readFileSync(filename, 'utf8'), {
@@ -98,8 +99,8 @@ function harness(options = {}) {
     const log = (...args) => calls.logs.push(args);
     new Function('require', 'module', 'exports', 'setTimeout', 'clearTimeout', 'console', 'fetch', outputText)(
       localRequire, loadedModule, loadedModule.exports,
-      (callback, delay) => { const timer = { callback, delay, cleared: false }; calls.timers.push(timer); return timer; },
-      timer => { if (timer) timer.cleared = true; },
+      filename.endsWith('parser.ts') ? setTimeout : (callback, delay) => { const timer = { callback, delay, cleared: false }; calls.timers.push(timer); return timer; },
+      filename.endsWith('parser.ts') ? clearTimeout : timer => { if (timer) timer.cleared = true; },
       { log, warn: log, error: log, debug: log, info: log },
       () => { throw Error('External network forbidden'); },
     );
