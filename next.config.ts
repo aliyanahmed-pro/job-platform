@@ -5,6 +5,17 @@ import type { NextConfig } from "next";
 const uploadBodySizeLimit = 10 * 1024 * 1024 + 20 * 1024;
 
 const nextConfig: NextConfig = {
+  // The standalone parser imports these at runtime outside the Next.js bundle.
+  outputFileTracingIncludes: {
+    '/*': [
+      './lib/resume/parser-process.mjs',
+      './lib/resume/parser-protocol.mjs',
+      './lib/resume/pdf-extraction.mjs',
+      './node_modules/pdfjs-dist/package.json',
+      './node_modules/pdfjs-dist/legacy/build/pdf.mjs',
+      './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
+    ],
+  },
   experimental: {
     proxyClientMaxBodySize: uploadBodySizeLimit,
     serverActions: {
