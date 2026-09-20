@@ -6,16 +6,19 @@ import { spawn as nativeSpawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough, Writable } from 'node:stream';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { MAX_RESUME_BYTES, MAX_PARSER_RESULT_BYTES, PARSER_TIMEOUT_MS, PARSER_CLEANUP_TIMEOUT_MS } from '../lib/resume/parser-protocol.mjs';
 
-const PDF = new TextEncoder().encode('%PDF-1.7 synthetic candidate');
+import { syntheticPDF } from './fixtures/resume/synthetic-pdf.mjs';
+const PDF = syntheticPDF();
+const SUCCESS = { status: 'success', text: 'Synthetic embedded text', pageCount: 1 };
 const ENTRY = path.resolve('lib/resume/parser-process.mjs');
 const HOSTILE = path.resolve('tests/fixtures/resume/hostile-child.mjs');
 const NOT_IMPLEMENTED = { status: 'not_implemented' };
 const FAILURE = { status: 'failure', reason: 'parser_failed' };
 
-function harness({ mode, result, spawnMock, scope = {}, fakeClock = false } = {}) {
+function harness({ guard = false, mode, result, spawnMock, scope = {}, fakeClock = false } = {}) {
   const children = [], calls = [], timers = [];
   function load(file) {
     const filename = path.resolve(file), nativeRequire = createRequire(filename);
@@ -41,7 +44,7 @@ function harness({ mode, result, spawnMock, scope = {}, fakeClock = false } = {}
         assert.equal(options.cwd, path.resolve('lib/resume'));
         if (spawnMock) return spawnMock();
         const child = nativeSpawn(executable,
-          mode ? ['--max-old-space-size=128', HOSTILE, mode, ...(result === undefined ? [] : [result])] : args,
+          mode ? ['--max-old-space-size=128', HOSTILE, mode, ...(result === undefined ? [] : [result])] : guard ? ['--import', pathToFileURL(path.resolve('tests/fixtures/resume/no-network-preload.mjs')).href, ...args] : args,
           options);
         const record = { child, closed: false, killSignals: [] };
         const kill = child.kill.bind(child);
@@ -83,13 +86,13 @@ function fakeChild({ closeOnKill = false, throwOnKill = false } = {}) {
   return child;
 }
 
-test('production subprocess returns truthful not_implemented and confirms close', async () => {
+test('production subprocess extracts real embedded text and confirms close', async () => {
   const h = harness();
-  assert.deepEqual(await h.parsePDF(PDF), NOT_IMPLEMENTED);
+  assert.deepEqual(await h.parsePDF(PDF), SUCCESS);
   assert.equal(h.children[0].closed, true);
   assert.equal(h.children[0].child.stdout, null);
   assert.equal(h.children[0].child.stderr, null);
-  assert.deepEqual(await h.parsePDF(PDF), NOT_IMPLEMENTED);
+  assert.deepEqual(await h.parsePDF(PDF), SUCCESS);
   assert.equal(h.calls.length, 2);
 });
 
@@ -105,7 +108,7 @@ test('parent rejects malformed and oversized input without spawning', async () =
 test('exact 10 MiB passes parent, backpressured transfer and child bound', async () => {
   const bytes = new Uint8Array(MAX_RESUME_BYTES); bytes.set(PDF);
   const h = harness();
-  assert.deepEqual(await h.parsePDF(bytes), NOT_IMPLEMENTED);
+  assert.deepEqual(await h.parsePDF(bytes), SUCCESS);
   assert.equal(h.children[0].closed, true);
 });
 
@@ -149,9 +152,9 @@ test('signature split across stdin chunks is accepted by child', async () => {
     child.stdio[3].on('data', data => { text += data; });
     child.on('close', code => { try { assert.equal(code, 0); resolve(JSON.parse(text)); } catch (e) { reject(e); } });
   });
-  child.stdin.write('%P');
-  child.stdin.end('DF-1.7');
-  assert.deepEqual(await completion, NOT_IMPLEMENTED);
+  child.stdin.write(PDF.subarray(0, 2));
+  child.stdin.end(PDF.subarray(2));
+  assert.deepEqual(await completion, SUCCESS);
 });
 
 for (const mode of ['normal', 'noise', 'environment']) test('isolated child ' + mode, async () => {
@@ -164,7 +167,7 @@ for (const mode of ['crash', 'throw', 'malformed', 'utf8', 'oversized', 'multipl
     const h = harness({ mode });
     assert.deepEqual(await h.parsePDF(PDF), FAILURE);
     assert.equal(h.children[0].closed, true);
-    assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), NOT_IMPLEMENTED);
+    assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), SUCCESS);
   });
 }
 for (const mode of ['hang', 'cpu']) test('real ' + mode + ' child is forcibly killed at deadline', { timeout: 15000 }, async () => {
@@ -174,7 +177,7 @@ for (const mode of ['hang', 'cpu']) test('real ' + mode + ' child is forcibly ki
   assert.deepEqual(await pending, { status: 'failure', reason: 'timeout' });
   assert.equal(h.children[0].closed, true);
   assert.deepEqual(h.children[0].killSignals, ['SIGKILL']);
-  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), NOT_IMPLEMENTED);
+  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), SUCCESS);
 });
 
 for (const result of [
@@ -274,7 +277,7 @@ for (const throwOnKill of [false, true]) test('unconfirmed close quarantines slo
 test('synchronous spawn failure releases slot and sanitizes exception', async () => {
   const h = harness({ spawnMock: () => { throw Error('PRIVATE spawn failure'); } });
   assert.deepEqual(await h.parsePDF(PDF), FAILURE);
-  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), NOT_IMPLEMENTED);
+  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), SUCCESS);
 });
 test('async spawn error requires close before slot release', async () => {
   const child = fakeChild();
@@ -284,7 +287,7 @@ test('async spawn error requires close before slot release', async () => {
   assert.deepEqual(await h.parsePDF(PDF), { status: 'failure', reason: 'resource_limit' });
   child.emit('close', -2, null);
   assert.deepEqual(await pending, FAILURE);
-  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), NOT_IMPLEMENTED);
+  assert.deepEqual(await harness({ scope: h.scope }).parsePDF(PDF), SUCCESS);
 });
 test('source boundary contains no network, provider, app credentials or temporary files', () => {
   const child = readFileSync(ENTRY, 'utf8');
@@ -292,4 +295,74 @@ test('source boundary contains no network, provider, app credentials or temporar
   const parent = readFileSync('lib/resume/parser.ts', 'utf8');
   assert.doesNotMatch(parent, /\.\.\.process\.env|\.unref\(|shell:\s*true|console\.|createSignedUrl|generateAIText/);
   assert.match(parent, /env: parserEnvironment\(\)/);
+});
+for (const count of [2, 20, 21]) test('real PDF page limit and boundaries ' + count, async () => {
+  const pages = Array.from({ length: count }, (_, i) => 'Page ' + (i + 1));
+  assert.deepEqual(await harness().parsePDF(syntheticPDF(pages)), count > 20
+    ? { status: 'too_large', reason: 'pages' }
+    : { status: 'success', text: pages.join('\n\n'), pageCount: count });
+});
+test('page limit precedes extraction even when content streams are corrupt', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF(Array(21).fill('x'), { brokenPage: true })), { status: 'too_large', reason: 'pages' });
+});
+for (const count of [99999, 100000, 100001]) test('real PDF raw UTF-16 boundary ' + count, async () => {
+  const text = 'x'.repeat(count);
+  assert.deepEqual(await harness().parsePDF(syntheticPDF([text])), count > 100000
+    ? { status: 'too_large', reason: 'raw_text' }
+    : { status: 'success', text, pageCount: 1 });
+});
+for (const count of [99998, 99999]) test('page separators count towards raw bound ' + count, async () => {
+  const text = 'x'.repeat(count);
+  assert.deepEqual(await harness().parsePDF(syntheticPDF([text, ''])), count > 99998
+    ? { status: 'too_large', reason: 'raw_text' }
+    : { status: 'success', text: text + '\n\n', pageCount: 2 });
+});
+test('image-only PDF succeeds without fabricated text or OCR', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF([''], { imageOnly: true })), { status: 'success', text: '', pageCount: 1 });
+});
+test('embedded Unicode mapping requires no external fonts or CMaps', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF(['A'], { multilingual: true })), { status: 'success', text: 'Caf\u00e9 \u4e2d\u6587 \u03a9', pageCount: 1 });
+});
+test('password-protected PDF returns only safe password reason', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF(['Private synthetic text'], { password: true })), { status: 'failure', reason: 'password_protected' });
+});
+test('malformed and severely truncated PDFs are rejected', async () => {
+  for (const bytes of [new TextEncoder().encode('%PDF-1.7 malformed'), new TextEncoder().encode('%PDF-1.7\nmalformed\n%%EOF\n'), PDF.subarray(0, 80), PDF.subarray(0, PDF.length - 12)]) {
+    assert.deepEqual(await harness().parsePDF(bytes), { status: 'invalid_file' });
+  }
+});
+test('page extraction error discards previously extracted text', async () => {
+  const result = await harness().parsePDF(syntheticPDF(['good', 'bad'], { brokenPage: true }));
+  assert.ok(result.status === 'invalid_file' || (result.status === 'failure' && result.reason === 'parser_failed'));
+  assert.equal(Object.hasOwn(result, 'text'), false);
+});
+test('PDF actions do not execute or affect extracted text', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF(['Unmodified text'], { actions: true })), { status: 'success', text: 'Unmodified text', pageCount: 1 });
+});
+test('only child adapter imports PDF.js; loading is bytes-only and external assets are denied', () => {
+  const source = readFileSync('lib/resume/pdf-extraction.mjs', 'utf8');
+  assert.match(source, /from 'pdfjs-dist\/legacy\/build\/pdf.mjs'/);
+  assert.match(source, /data: bytes/);
+  assert.match(source, /BinaryDataFactory: NoExternalDataFactory/);
+  assert.match(source, /fetch = async \(\) => \{ throw new Error/);
+  assert.doesNotMatch(source, /\b(?:url|password|range|cMapUrl|standardFontDataUrl|wasmUrl):|node:(?:https?|net|tls)|\.render\(|getMetadata|getJSActions|getAttachments|enableScripting/);
+  for (const option of ['useWorkerFetch', 'useWasm', 'enableXfa', 'enableHWA', 'enableWebGPU', 'isOffscreenCanvasSupported', 'isImageDecoderSupported']) assert.match(source, new RegExp(option + ': false'));
+  for (const file of ['lib/resume/parser.ts', 'lib/resume/extract.ts', 'lib/ai.ts']) assert.doesNotMatch(readFileSync(file, 'utf8'), /pdfjs-dist/);
+});
+
+test('item order is preserved without added spaces and hasEOL becomes LF', async () => {
+  assert.deepEqual(await harness().parsePDF(syntheticPDF([''], { layout: true })), { status: 'success', text: 'abcd\nSecond', pageCount: 1 });
+});
+for (const count of [50000, 50001]) test('supplementary Unicode counts as two UTF-16 units ' + count, async () => {
+  const bytes = syntheticPDF(['A'.repeat(count)], { multilingual: true, unicodeText: '\ud83d\ude00' });
+  assert.deepEqual(await harness().parsePDF(bytes), count === 50000
+    ? { status: 'success', text: '\ud83d\ude00'.repeat(count), pageCount: 1 }
+    : { status: 'too_large', reason: 'raw_text' });
+});
+test('real child extracts with network/WASM blocked and canvas unavailable', async () => {
+  for (const options of [{}, { multilingual: true }, { imageOnly: true }, { actions: true }]) {
+    const result = await harness({ guard: true }).parsePDF(syntheticPDF(['A'], options));
+    assert.equal(result.status, 'success');
+    assert.equal(result.text, options.imageOnly ? '' : options.multilingual ? 'Caf\u00e9 \u4e2d\u6587 \u03a9' : 'A');
+  }
 });

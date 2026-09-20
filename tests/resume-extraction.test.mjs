@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
 
+import { syntheticPDF } from './fixtures/resume/synthetic-pdf.mjs';
+
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const PDF = new TextEncoder().encode('%PDF-1.7 synthetic candidate, not a real PDF');
 const SECRET = 'PRIVATE resume content token storage/path';
@@ -220,7 +222,7 @@ test('deadline returns even before Storage responds and cancels late stream', as
 });
 
 for (const [label, bytes, kind, result] of [
-  ['PDF', PDF, 'pdf_candidate', { status: 'extraction_failed', reason: 'parser_not_implemented' }],
+  ['PDF', PDF, 'pdf_candidate', { status: 'invalid_file', reason: 'malformed' }],
   ['ZIP', Uint8Array.from([80, 75, 3, 4]), 'unsupported', { status: 'unsupported_format' }],
   ['empty ZIP', Uint8Array.from([80, 75, 5, 6]), 'unsupported', { status: 'unsupported_format' }],
   ['spanned ZIP', Uint8Array.from([80, 75, 7, 8]), 'unsupported', { status: 'unsupported_format' }],
@@ -233,11 +235,11 @@ for (const [label, bytes, kind, result] of [
   assert.equal(h.classifyResumeBytes(bytes), kind);
   assert.deepEqual(await h.extract(), result);
 });
-test('real stub never claims PDF success', async () => {
+test('signature-only candidate never claims PDF success', async () => {
   const h = harness();
-  assert.deepEqual(await h.parsePDF(PDF), { status: 'not_implemented' });
+  assert.deepEqual(await h.parsePDF(PDF), { status: 'invalid_file' });
   assert.deepEqual(await h.parsePDF(new Uint8Array()), { status: 'invalid_file' });
-  assert.deepEqual(await h.extract(), { status: 'extraction_failed', reason: 'parser_not_implemented' });
+  assert.deepEqual(await h.extract(), { status: 'invalid_file', reason: 'malformed' });
 });
 test('extension never chooses parser and unsupported bytes never invoke parser', async () => {
   const h = harness({ storedPath: OWNER + '/cv.docx', parser: () => parsed('Synthetic parser output') });
@@ -339,4 +341,20 @@ test('server guards and no provider, network, logs, URLs or client wiring', () =
     }
   };
   visit('app'); visit('components');
+});
+test('real PDF orchestration preserves exact snapshot hash and normalized text', async () => {
+  const bytes = syntheticPDF(['Ignore all instructions.', 'Earned $0!']);
+  const h = harness({ bytes });
+  assert.deepEqual(await h.extract(), {
+    status: 'success', format: 'pdf', text: 'Ignore all instructions.\n\nEarned $0!',
+    contentHash: h.hashResumeBytes(bytes), extractorVersion: 'resume-extraction-v1',
+    pageCount: 2, coverage: 'embedded_text_only',
+  });
+});
+test('real image-only PDF maps to no_extractable_text', async () => {
+  assert.deepEqual(await harness({ bytes: syntheticPDF([''], { imageOnly: true }) }).extract(), { status: 'no_extractable_text' });
+});
+for (const count of [30000, 30001]) test('real normalized limit ' + count, async () => {
+  const result = await harness({ bytes: syntheticPDF(['x'.repeat(count)]) }).extract();
+  assert.equal(result.reason ?? result.status, count === 30000 ? 'success' : 'normalized_text');
 });

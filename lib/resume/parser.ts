@@ -77,7 +77,7 @@ function validateResult(value: unknown): PDFParserResult | null {
   }
 }
 
-// Private process boundary only. The production child remains a truthful stub.
+// Private process boundary only. PDF.js runs exclusively in the child.
 // The heap flag is not a total-memory limit or an OS security sandbox.
 export async function parsePDF(bytes: Uint8Array): Promise<PDFParserResult> {
   if (!(bytes instanceof Uint8Array)) return { status: 'invalid_file' };
