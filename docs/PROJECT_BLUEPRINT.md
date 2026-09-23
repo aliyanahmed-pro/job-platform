@@ -292,6 +292,16 @@ wishlist → applied → interview → offer → hired
 - **Implementation**: Supabase pgvector extension stores an embedding of the user's profile/resume; jobs are embedded at import time; `1 - cosine_distance` gives the score
 - Fallback to keyword overlap score if pgvector is unavailable
 
+#### Personalized Keyword Match Foundation (Checkpoint 3A)
+
+- **Scope:** Pure deterministic keyword fallback plus an authenticated, server-only batch helper; UI/loader integration is deferred to Checkpoint 3B. No embeddings, pgvector, provider calls, migrations, or score persistence.
+- **Formula:** Round and clamp `70 × P + 30 × R` to integer 0–100. `P` is average coverage of distinct profile keyword phrases: title match = 1, description-only match = 0.5, absent = 0. `R` is resume coverage of distinct useful job tokens, weighted 2 for title tokens and 1 for description-only tokens. Repeated occurrences add no credit. Missing channels contribute zero without reweighting (profile-only maximum 70; resume-only maximum 30).
+- **Normalization:** NFKC, lowercase, normalized whitespace, punctuation-separated tokens, exact token/phrase boundaries, and deduplicated keywords/tokens. Internal dots and C++/C# suffixes are retained. Useful tokens require at least two characters and a letter; a small fixed English stop list reduces boilerplate. Profile phrases retain connecting words. No stemming, synonyms, inferred qualifications, or single-letter skill support.
+- **Bounds:** Ignore oversized fields whole: title 1,000, description 50,000, resume 30,000, keyword 100 UTF-16 characters (before and after normalization). Inspect the first 100 keyword entries before deduplication. The server helper accepts at most 100 trusted, RLS-loaded jobs per invocation; larger batches return unavailable.
+- **Privacy and reuse:** Return only `jobId` and `personalizedMatchScore`. Load current-user keywords and call the existing safe resume extractor once per batch; normalize evidence once. Missing/failed extraction falls back to profile evidence, and profile failures allow resume-only evidence. Authentication failures return no scores; errors and raw text are not logged or returned. No cross-request cache. The extractor retains its independent authentication, profile-path read, ownership checks, and unchanged 5000 ms parser deadline.
+- **Shared-score audit:** Existing `jobs.match_score` maps to `Job.matchScore` and appears in Discover and shared cards used by Search/Saved; mock jobs also contain demo scores. Manual/pasted and CSV inserts set it to null. Personalized scoring never writes or replaces these fields; existing UI remains unchanged until integration.
+- **Next checkpoint:** 3B — integrate derived personalized scores into authenticated Discover/Search/Saved loaders and UI, with one batch per request, pagination for larger Saved lists, clear keyword-score labeling, and unavailable-state/latency handling. Repeated requests may each download/parse once; bounded extraction latency must be considered before enabling browsing integration. Semantic similarity and pgvector remain deferred.
+
 ### AI Resume Tailoring
 
 - User selects a saved job and clicks **Tailor Resume**
