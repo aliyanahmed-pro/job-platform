@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getClaims } from '@/lib/auth/claims';
+import { withPersonalizedMatch } from '@/lib/jobs/with-personalized-match';
 import { mapDbToJob } from './discover';
 import { literalPattern, pagination, textSearchExpression, type SearchState } from '@/lib/jobs/search-params';
 
@@ -44,7 +45,7 @@ export async function getSearchJobs(filters: SearchState) {
       .range(bounds.from, bounds.to);
     if (error) return failure('Failed to load jobs. Please try again.');
     return {
-      jobs: (data ?? []).map(row => mapDbToJob(row as Record<string, unknown>)),
+      jobs: await withPersonalizedMatch((data ?? []).map(row => mapDbToJob(row as Record<string, unknown>))),
       count: total, page: bounds.page, totalPages: bounds.totalPages, error: null,
     };
   } catch {

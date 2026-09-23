@@ -17,7 +17,7 @@ interface JobCardProps {
   workMode: WorkMode | null;
   description: string;
   postedAt: string | null;
-  matchScore?: number;
+  personalizedMatchScore?: number | null;
   saved?: boolean;
   className?: string;
   compact?: boolean;
@@ -37,7 +37,7 @@ export function JobCard({
   workMode,
   description,
   postedAt,
-  matchScore,
+  personalizedMatchScore,
   saved,
   compact = false,
   onPass,
@@ -62,12 +62,13 @@ export function JobCard({
             <h3 className="text-base font-bold text-zinc-900 dark:text-white leading-snug tracking-tight">{title}</h3>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium">{company}</p>
           </div>
-          {matchScore !== undefined && (
+          {typeof personalizedMatchScore === 'number' && Number.isInteger(personalizedMatchScore)
+            && personalizedMatchScore >= 0 && personalizedMatchScore <= 100 && (
             <div className="flex-shrink-0 text-right">
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                {matchScore}%
+                {personalizedMatchScore}/100
               </span>
-              <span className="block text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Match</span>
+              <span className="block text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Your match</span>
             </div>
           )}
         </div>

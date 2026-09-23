@@ -12,6 +12,8 @@ function loadTs(file, mocks = {}) {
   const loadedModule = { exports: {} };
   const localRequire = (name) => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
+    // Importing the shared mapper must not score application-detail jobs.
+    if (name === '@/lib/jobs/with-personalized-match') return { withPersonalizedMatch: () => { throw Error('Unexpected application scoring'); } };
     if (name.startsWith('@/')) return loadTs(existsSync(name.slice(2) + '.ts') ? name.slice(2) + '.ts' : name.slice(2) + '/index.ts', mocks);
     if (name.startsWith('.')) return loadTs(path.resolve(path.dirname(filename), name) + '.ts', mocks);
     return nativeRequire(name);

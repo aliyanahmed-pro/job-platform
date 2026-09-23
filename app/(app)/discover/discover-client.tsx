@@ -6,13 +6,13 @@ import { CompanyAvatar } from '@/components/ui/company-avatar';
 import { X, Star, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { JobCard } from '@/components/ui/job-card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { PersonalizedMatchBadge } from '@/components/ui/personalized-match-badge';
 import { saveJobAction } from '@/lib/actions/discover';
-import type { Job, JobAction } from '@/lib/types';
+import type { PersonalizedJob, JobAction } from '@/lib/types';
 
 interface DiscoverClientProps {
   filtersPending?: boolean;
-  initialJobs: Job[];
+  initialJobs: PersonalizedJob[];
   initialSavedCount: number | null;
   initialError: string | null;
   initialActionedIds: string[];
@@ -217,7 +217,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
               workMode={currentJob.workMode}
               description={currentJob.description}
               postedAt={currentJob.postedAt}
-              matchScore={currentJob.matchScore}
+              personalizedMatchScore={currentJob.personalizedMatchScore}
               saved={savedIds.has(currentJob.id)}
               onPass={handlePass}
               onSave={handleSave}
@@ -278,9 +278,7 @@ export default function DiscoverClient({ initialJobs, initialError, initialActio
                 <p className="text-sm font-bold truncate">{availableJobs[safeIndex + 1].title}</p>
                 <p className="text-xs text-zinc-500">{availableJobs[safeIndex + 1].company}</p>
               </div>
-              {availableJobs[safeIndex + 1].matchScore !== undefined && (
-                <Badge size="sm">{availableJobs[safeIndex + 1].matchScore}% match</Badge>
-              )}
+              <PersonalizedMatchBadge score={availableJobs[safeIndex + 1].personalizedMatchScore} />
             </div>
           </div>
         </div>

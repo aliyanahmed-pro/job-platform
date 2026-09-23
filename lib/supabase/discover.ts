@@ -3,6 +3,7 @@ import { getClaims } from '@/lib/auth/claims';
 import { parseDiscoverParams } from '@/lib/jobs/discover-params';
 import { literalPattern, type SearchParams } from '@/lib/jobs/search-params';
 import { jobTypes, workModes, experiences } from '@/lib/jobs/search-params';
+import { withPersonalizedMatch } from '@/lib/jobs/with-personalized-match';
 import type { Job } from '@/lib/types';
 
 function mapDbToJob(row: Record<string, unknown>): Job {
@@ -76,7 +77,7 @@ export async function getDiscoverJobs(params: SearchParams = {}) {
 
     const jobs = data.map((row) => mapDbToJob(row as Record<string, unknown>));
 
-    return { jobs, actionedIds, error: null };
+    return { jobs: await withPersonalizedMatch(jobs), actionedIds, error: null };
   } catch {
     return { jobs: [], actionedIds: new Set<string>(), error: 'Unexpected error loading jobs.' };
   }

@@ -12,6 +12,8 @@ function loadTs(file, mocks = {}) {
   const loadedModule = { exports: {} };
   const localRequire = (name) => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
+    // Existing behavior tests isolate scoring; 3B integration tests exercise the real adapter.
+    if (name === '@/lib/jobs/with-personalized-match') return { withPersonalizedMatch: async jobs => jobs };
     if (name.startsWith('@/')) return loadTs(existsSync(name.slice(2) + '.ts') ? name.slice(2) + '.ts' : name.slice(2) + '/index.ts', mocks);
     if (name.startsWith('.')) return loadTs(path.resolve(path.dirname(filename), name) + '.ts', mocks);
     return nativeRequire(name);
@@ -267,6 +269,7 @@ for(const page of ['saved','skipped']) test(page+' restores optimistically hidde
     useMemo:fn=>fn(),useCallback:fn=>fn,useTransition:()=>[false,fn=>tasks.push(Promise.resolve(fn()))],
   };
   const Client=loadTs('app/(app)/'+page+'/'+page+'-client.tsx',{
+    'next/navigation': { useRouter: () => ({ push() {}, refresh() {} }) },
     react:hooks,'@/components/ui/company-avatar':{CompanyAvatar:'avatar'},
     '@/components/ui/job-card':{JobCard:'job-card'},'@/components/ui/badge':{Badge:'badge'},
     '@/components/ui/button':{Button:'button'},
@@ -275,7 +278,7 @@ for(const page of ['saved','skipped']) test(page+' restores optimistically hidde
       undoPassAction:async()=>{throw Error('private network detail');},
     },
   }).default;
-  const render=()=>{index=0;return Client({initialError:null,initialJobs:[{
+  const render=()=>{index=0;return Client({initialError:null,state:{page:1,sort:'dateSaved',direction:'desc'},count:1,totalPages:1,initialJobs:[{
     id:'job',title:'Engineer',company:'Acme',jobType:null,workMode:null,experienceLevel:null,savedAt:'2026-01-01',passedAt:'2026-01-01',
   }]});};
   const tree=render();

@@ -279,6 +279,6 @@ test('server boundary is internal, with no action endpoint or client wiring', ()
   assert.doesNotMatch(source, /['"]use server['"]|['"]use cache['"]/);
   for (const page of ['discover', 'search', 'saved']) {
     const source = readFileSync('app/(app)/' + page + '/' + page + '-client.tsx', 'utf8');
-    assert.doesNotMatch(source, /personalized-match|keyword-match|resume\/extract/);
+    assert.doesNotMatch(source, /lib\/jobs\/(?:personalized-match|keyword-match|with-personalized-match)|lib\/resume\//);
   }
 });

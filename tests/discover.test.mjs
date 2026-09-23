@@ -12,6 +12,8 @@ function loadTs(file, mocks = {}) {
   const loadedModule = { exports: {} };
   const localRequire = (name) => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
+    // Existing behavior tests isolate scoring; 3B integration tests exercise the real adapter.
+    if (name === '@/lib/jobs/with-personalized-match') return { withPersonalizedMatch: async jobs => jobs };
     if (name.startsWith('@/')) return loadTs(name.slice(2) + '.ts', mocks);
     if (name.startsWith('.')) return loadTs(path.resolve(path.dirname(filename), name) + '.ts', mocks);
     return nativeRequire(name);
@@ -123,7 +125,7 @@ function hooks() {
     effects,
   };
 }
-const uiMocks = {'next/link':'a','lucide-react':{},'@/components/ui/job-card':{JobCard:'job-card'},
+const uiMocks = {'@/components/ui/personalized-match-badge':{PersonalizedMatchBadge:'match-badge'},'next/link':'a','lucide-react':{},'@/components/ui/job-card':{JobCard:'job-card'},
   '@/components/ui/company-avatar':{CompanyAvatar:'avatar'},'@/components/ui/button':{Button:'button'},'@/components/ui/badge':{Badge:'badge'}};
 function feedHarness(action = async()=>({success:true})) {
   const h=hooks(), calls=[];

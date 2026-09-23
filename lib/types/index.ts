@@ -31,7 +31,17 @@ export interface Job {
   postedAt: string | null;
   source: JobSource;
   createdByUserId?: string;
+  // Legacy shared/curated value; never a personalized score.
   matchScore?: number;
+}
+
+// Request-derived data only; never mapped from jobs.match_score.
+export interface PersonalizedMatch {
+  personalizedMatchScore?: number | null;
+}
+export type PersonalizedJob = Omit<Job, 'matchScore'> & PersonalizedMatch;
+export interface SavedJobItem extends PersonalizedJob {
+  savedAt: string;
 }
 
 export interface UserProfile {
@@ -101,7 +111,7 @@ export type JobListItem = Pick<
 > & { savedAt?: string };
 
 export type JobCardItem = Pick<
-  Job,
+  PersonalizedJob,
   | 'id'
   | 'title'
   | 'company'
@@ -115,7 +125,7 @@ export type JobCardItem = Pick<
   | 'description'
   | 'requirements'
   | 'postedAt'
-  | 'matchScore'
+  | 'personalizedMatchScore'
 >;
 
 // Form state helpers

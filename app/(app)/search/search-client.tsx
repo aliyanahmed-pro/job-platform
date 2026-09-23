@@ -6,7 +6,7 @@ import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { JobCard } from '@/components/ui/job-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { Job, JobType, WorkMode, ExperienceLevel } from '@/lib/types';
+import type { PersonalizedJob, JobType, WorkMode, ExperienceLevel } from '@/lib/types';
 
 const JOB_TYPE_OPTIONS: { value: JobType; label: string }[] = [
   { value: 'full_time', label: 'Full-time' },
@@ -30,7 +30,7 @@ export default function SearchClient({
   filters, jobs: results, error, count, totalPages,
 }: {
   filters: SearchState;
-  jobs: Job[];
+  jobs: PersonalizedJob[];
   error: string | null;
   count: number;
   totalPages: number;
