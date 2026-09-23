@@ -703,6 +703,16 @@ Accessed via `app/(admin)/` routes protected by a server-side authorization chec
 - [ ] AI cover letter draft
 - [ ] AI prompts refinement + model selection env var
 
+#### Resume Extraction Checkpoint 2B-3B
+
+**STATUS: PASSED**
+
+- **Vercel runtime:** Node.js major 24; production PDF parser subprocess spawned via `process.execPath`, fd3 result protocol worked, and the child completed and closed normally. `parser-process.mjs`, `parser-protocol.mjs`, `pdf-extraction.mjs`, and `pdfjs-dist` `pdf.mjs` resolved; `pdf.worker.mjs` fake-worker resolution worked.
+- **Extraction and measurements:** Fixed synthetic embedded-text PDF extracted exact expected text; fixed synthetic image-only PDF returned empty text. Two successful authorized Preview runs took about 684 ms and 629 ms total; parent RSS deltas were approximately +2.18 MB and +0.84 MB, respectively. Child RSS was unavailable.
+- **Validation limits:** A deliberately forced deployed timeout/hang was not tested; hostile-child local tests remain timeout/termination evidence. Parser deadline remains 5000 ms; the production parser required no changes.
+- **Cleanup:** All temporary smoke route/test/proxy exceptions and the temporary Preview smoke secret were removed. Clean Preview and Production deployments were verified: removed smoke endpoint returns ordinary Next.js 404, `/login` returns 200, and unauthenticated `/profile` redirects 307 to `/login`. Final working tree after cleanup matched the pre-smoke checkpoint.
+- **Final post-cleanup checks:** Full suite 431 passed; packaging 12/12 passed; lint 0 errors, 8 pre-existing warnings; production build passed.
+
 ### Phase 4 — Polish
 - [ ] Profile completeness indicator
 - [ ] Onboarding refinement based on user feedback
