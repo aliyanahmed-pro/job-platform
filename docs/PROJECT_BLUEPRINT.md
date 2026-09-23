@@ -287,10 +287,10 @@ wishlist → applied → interview → offer → hired
 
 ### AI Job-Match Score
 
-- When a job card is displayed, a match score (0–100) is shown
-- **Calculation**: cosine similarity between the user's `profiles.job_preferences_keywords` + resume text (extracted server-side via pdf-parse or similar) and the job's `title` + `description`
-- **Implementation**: Supabase pgvector extension stores an embedding of the user's profile/resume; jobs are embedded at import time; `1 - cosine_distance` gives the score
-- Fallback to keyword overlap score if pgvector is unavailable
+- **Current implementation:** authenticated, derived deterministic keyword matching (Checkpoints 3A/3B), displayed as `Your match` only when available. It does not change job ordering or persist personalized scores.
+- **3C architecture decision:** keep keyword matching for the MVP while addressing demonstrated calibration and repeated-extraction costs. Semantic/pgvector implementation is deferred.
+- **Conditional future proposal:** model-versioned profile/resume and job embeddings with cosine similarity, owner-safe storage/RLS and keyword fallback. Raw cosine similarity is not automatically a calibrated 0–100 score. See the 3C evaluation below before selecting a model, provider or migration.
+
 
 #### Personalized Keyword Match Foundation (Checkpoint 3A)
 
@@ -310,6 +310,19 @@ wishlist → applied → interview → offer → hired
 - **Failure/privacy:** Scoring failures leave jobs usable. Existing profile-only/resume-only fallbacks remain unchanged. Only IDs and scores leave the private scoring boundary; no resume text, Storage paths/URLs, provider calls, score persistence, or cross-user/global cache is added. Production parser/security limits are unchanged.
 - **Performance:** At most one extraction attempt per loader invocation, reused for the returned batch; empty/failed job loads do not score. Page navigation, filter/sort changes, and refreshes can each download/parse again. Existing download/parser deadlines can add latency; cross-request reuse remains a future privacy-scoped optimization.
 - **Next checkpoint:** 3C — evaluate keyword-match quality and latency, then make an explicit semantic/pgvector go/no-go decision. Embeddings, semantic ranking, explanations, and score persistence remain deferred.
+
+#### Keyword Quality and Latency Evaluation (Checkpoint 3C)
+
+- **Decision: NO-GO — keep keyword matching for the MVP; defer pgvector.** This is not an endorsement of the number as calibrated overall role relevance. Exact overlap remains useful as an advisory signal, but it must not become ranking, exclusion or a hiring/qualification judgment.
+- **Methodology:** 36 original synthetic fixtures, no personal/production data or network/provider calls. Expected relevance bands and rationales were fixed before execution: NONE = 0, LOW = 1–34, MEDIUM = 35–69, HIGH = 70–100. Bands are diagnostic only, not UI changes. The challenge set is not a representative corpus or scientific ground truth; expectations were not tuned to improve agreement.
+- **Quality:** 17/36 (47.2%) in the expected band; 5 overestimates and 14 underestimates. Severe errors (HIGH versus LOW/NONE) comprise 1 false high and 8 false lows. Both title-synonym cases and all 3 acronym-expansion cases fail. All 3 strict substring controls pass. Junior/principal scores 78 despite expected LOW; generic skills inflate accounting relevance. Missing channels, description discount, single-letter C exclusion, long-noise dilution and protective length bounds explain other failures.
+- **Latency:** On local Windows Node 24.19.0, short-input pure scoring median wall times for 1/20/50/100 jobs were 0.034/0.356/2.354/1.483 ms; parent CPU medians were 0.024/0.282/0.665/1.095 ms. Nonmonotonic wall times reflect a noisy constrained host, not faster larger batches. Evidence preparation was about 0.011 ms; 20 jobs with 42,525-character descriptions took about 27.965 ms. Real helper/loader code with mocked transport and extracted text stayed around 0.4–1.6 ms median.
+- **Extraction impact:** Five repeated real local synthetic-PDF runs per path each downloaded from an in-memory stream and spawned the unchanged contained parser. Discover/Search/Saved median totals were about 520/502/579 ms; nested parser medians about 517/501/577 ms. No reuse across requests; parsing dominates these measured paths. Previously recorded Vercel 684/629 ms smoke runs are parser-runtime evidence only. Actual auth/DB/Storage network/cold-start/rendering latency and production browsing impact are unmeasured.
+- **Reasoning:** Synonym/acronym recall is a plausible embedding benefit, but it explains only 5 of 19 mismatches here. Embeddings do not automatically fix weighting, missing evidence, seniority or related-skill/domain confusion; no model uplift has been measured. Extraction persistence can avoid repeat parsing without vectors. Prioritize the demonstrated smaller problems before adding provider/model/versioning/backfill/schema/RLS complexity.
+- **Privacy/architecture:** No scorer, UI, parser limits, cache, schema or dependencies changed. Personalized values remain transient and separate from shared `jobs.match_score`. Future extraction/evidence storage must be owner-scoped and keyed by immutable upload revision/content hash plus extractor/tokenizer version; hash-only reuse still requires a download. Treat tokens/text/vectors as sensitive derived data, invalidate on source/model change and delete on resume/account removal. No global user cache. Supabase pgvector remains compatible with the intended architecture in principle; actual extension/version/grants were not checked against a live project.
+- **Artifacts:** [Complete methodology, fixture outcomes, timings, optimization tradeoffs and conditional pgvector design](../evaluation/keyword-match/README.md); [recorded results](../evaluation/keyword-match/observed.json). Run the offline harness with the documented network-denial preload. Neither embeddings nor a provider/model/dimension were chosen or implemented.
+- **Exact next checkpoint:** **3D — keyword-score calibration and owner-scoped extraction-reuse design.** Review score meaning and missing-channel behavior, add held-out contextual synonym cases and compare a bounded deterministic baseline; design versioned extraction reuse. A later semantic experiment must demonstrate useful uplift without new severe false highs before provider selection or migrations.
+
 
 ### AI Resume Tailoring
 

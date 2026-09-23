@@ -1,0 +1,824 @@
+{
+  "startingCommit": "d7cadc02437e19007379284ab9bc0ec1bc764429",
+  "quality": {
+    "fixtureCount": 36,
+    "agreement": 17,
+    "agreementPercent": 47.22222222222222,
+    "overestimates": [
+      "react-native",
+      "junior-principal",
+      "generic-skills-domain",
+      "transferable-manager",
+      "sparse-relevant"
+    ],
+    "underestimates": [
+      "realistic-frontend",
+      "engineer-developer",
+      "developer-engineer",
+      "machine-learning-ml",
+      "artificial-intelligence-ai",
+      "customer-management-crm",
+      "c-cpp",
+      "missing-profile",
+      "resume-only-partial",
+      "profile-only-description",
+      "description-heavy",
+      "noisy-description",
+      "single-letter-c",
+      "oversized-description"
+    ],
+    "falseHigh": [
+      "junior-principal"
+    ],
+    "falseLow": [
+      "engineer-developer",
+      "developer-engineer",
+      "machine-learning-ml",
+      "artificial-intelligence-ai",
+      "customer-management-crm",
+      "missing-profile",
+      "single-letter-c",
+      "oversized-description"
+    ],
+    "failuresByTag": {
+      "exact": [
+        "realistic-frontend"
+      ],
+      "weighting": [
+        "realistic-frontend",
+        "profile-only-description",
+        "description-heavy"
+      ],
+      "synonym": [
+        "engineer-developer",
+        "developer-engineer"
+      ],
+      "acronym": [
+        "machine-learning-ml",
+        "artificial-intelligence-ai",
+        "customer-management-crm"
+      ],
+      "substring": [
+        "c-cpp"
+      ],
+      "related": [
+        "c-cpp",
+        "react-native"
+      ],
+      "multiword": [],
+      "seniority": [
+        "junior-principal"
+      ],
+      "domain": [
+        "generic-skills-domain"
+      ],
+      "transferable": [
+        "generic-skills-domain",
+        "transferable-manager"
+      ],
+      "sparse": [
+        "sparse-relevant"
+      ],
+      "missing-resume": [],
+      "missing-profile": [
+        "missing-profile"
+      ],
+      "resume-only": [
+        "resume-only-partial"
+      ],
+      "profile-only": [
+        "profile-only-description"
+      ],
+      "title-heavy": [],
+      "description-heavy": [
+        "description-heavy"
+      ],
+      "repetition": [],
+      "noise": [
+        "noisy-description",
+        "oversized-description"
+      ],
+      "acronym-control": [],
+      "punctuation": [],
+      "single-letter": [
+        "single-letter-c"
+      ],
+      "negation": [],
+      "missing-both": [],
+      "bounds": [
+        "oversized-description"
+      ]
+    },
+    "substringFalsePositives": [],
+    "results": [
+      {
+        "id": "exact-frontend",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "exact"
+        ],
+        "rationale": "All three requested frontend technologies are explicit."
+      },
+      {
+        "id": "realistic-frontend",
+        "expected": "HIGH",
+        "actual": "MEDIUM",
+        "score": 58,
+        "delta": -1,
+        "tags": [
+          "exact",
+          "weighting"
+        ],
+        "rationale": "The description explicitly requests the complete candidate stack."
+      },
+      {
+        "id": "engineer-developer",
+        "expected": "HIGH",
+        "actual": "LOW",
+        "score": 15,
+        "delta": -2,
+        "tags": [
+          "synonym"
+        ],
+        "rationale": "Software engineer/developer denote closely overlapping work in this sparse comparison."
+      },
+      {
+        "id": "developer-engineer",
+        "expected": "HIGH",
+        "actual": "LOW",
+        "score": 15,
+        "delta": -2,
+        "tags": [
+          "synonym"
+        ],
+        "rationale": "Reverse wording should not substantially change topical relevance."
+      },
+      {
+        "id": "machine-learning-ml",
+        "expected": "HIGH",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -3,
+        "tags": [
+          "acronym"
+        ],
+        "rationale": "ML is the specified expansion of machine learning in this synthetic role."
+      },
+      {
+        "id": "artificial-intelligence-ai",
+        "expected": "HIGH",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -3,
+        "tags": [
+          "acronym"
+        ],
+        "rationale": "AI is the specified expansion of artificial intelligence."
+      },
+      {
+        "id": "customer-management-crm",
+        "expected": "HIGH",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -3,
+        "tags": [
+          "acronym"
+        ],
+        "rationale": "CRM is the specified expansion of customer relationship management."
+      },
+      {
+        "id": "java-javascript",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "substring",
+          "related"
+        ],
+        "rationale": "Java alone supplies no JavaScript evidence."
+      },
+      {
+        "id": "c-cpp",
+        "expected": "LOW",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -1,
+        "tags": [
+          "substring",
+          "related"
+        ],
+        "rationale": "Related languages offer limited transfer, not equivalence."
+      },
+      {
+        "id": "react-native",
+        "expected": "MEDIUM",
+        "actual": "HIGH",
+        "score": 77,
+        "delta": 1,
+        "tags": [
+          "related"
+        ],
+        "rationale": "React offers transfer, but native mobile development adds different requirements."
+      },
+      {
+        "id": "c-react",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "substring"
+        ],
+        "rationale": "An internal letter is not skill evidence."
+      },
+      {
+        "id": "sql-nosql",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "substring"
+        ],
+        "rationale": "A substring alone is no evidence of the specific NoSQL skill."
+      },
+      {
+        "id": "node-dot",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "multiword"
+        ],
+        "rationale": "Exact punctuation-bearing technology."
+      },
+      {
+        "id": "next-dot",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "multiword"
+        ],
+        "rationale": "Exact punctuation-bearing technology."
+      },
+      {
+        "id": "machine-learning-exact",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "multiword"
+        ],
+        "rationale": "Exact multi-word technology."
+      },
+      {
+        "id": "data-analysis",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "multiword"
+        ],
+        "rationale": "Exact multi-word practice."
+      },
+      {
+        "id": "junior-principal",
+        "expected": "LOW",
+        "actual": "HIGH",
+        "score": 78,
+        "delta": 2,
+        "tags": [
+          "seniority"
+        ],
+        "rationale": "Shared stack does not erase the explicit junior/principal responsibility gap."
+      },
+      {
+        "id": "frontend-accounting",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "domain"
+        ],
+        "rationale": "No accounting evidence is supplied by the frontend stack."
+      },
+      {
+        "id": "generic-skills-domain",
+        "expected": "LOW",
+        "actual": "MEDIUM",
+        "score": 50,
+        "delta": 1,
+        "tags": [
+          "domain",
+          "transferable"
+        ],
+        "rationale": "Generic communication skills alone provide little accounting relevance."
+      },
+      {
+        "id": "transferable-manager",
+        "expected": "MEDIUM",
+        "actual": "HIGH",
+        "score": 82,
+        "delta": 1,
+        "tags": [
+          "transferable"
+        ],
+        "rationale": "General management evidence is useful but does not establish construction expertise."
+      },
+      {
+        "id": "sparse-relevant",
+        "expected": "MEDIUM",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 1,
+        "tags": [
+          "sparse"
+        ],
+        "rationale": "One skill is relevant; a one-word listing provides limited role evidence."
+      },
+      {
+        "id": "sparse-unknown",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "sparse"
+        ],
+        "rationale": "An empty listing provides no relevance evidence."
+      },
+      {
+        "id": "missing-resume",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 70,
+        "delta": 0,
+        "tags": [
+          "missing-resume"
+        ],
+        "rationale": "Explicit profile stack still matches the entire requested stack."
+      },
+      {
+        "id": "missing-profile",
+        "expected": "HIGH",
+        "actual": "LOW",
+        "score": 30,
+        "delta": -2,
+        "tags": [
+          "missing-profile"
+        ],
+        "rationale": "The complete stack is present in the resume, despite absent profile keywords."
+      },
+      {
+        "id": "resume-only-partial",
+        "expected": "MEDIUM",
+        "actual": "LOW",
+        "score": 20,
+        "delta": -1,
+        "tags": [
+          "resume-only"
+        ],
+        "rationale": "Resume covers the main language but not the database."
+      },
+      {
+        "id": "profile-only-description",
+        "expected": "HIGH",
+        "actual": "MEDIUM",
+        "score": 35,
+        "delta": -1,
+        "tags": [
+          "profile-only",
+          "weighting"
+        ],
+        "rationale": "The complete requested stack is explicit, although only in the description."
+      },
+      {
+        "id": "title-heavy",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "title-heavy"
+        ],
+        "rationale": "Exact title plus supporting resume evidence."
+      },
+      {
+        "id": "description-heavy",
+        "expected": "HIGH",
+        "actual": "MEDIUM",
+        "score": 50,
+        "delta": -1,
+        "tags": [
+          "description-heavy",
+          "weighting"
+        ],
+        "rationale": "Same full skill overlap under a generic title."
+      },
+      {
+        "id": "repeated-keywords",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "repetition"
+        ],
+        "rationale": "Repetition must not improve the exact baseline."
+      },
+      {
+        "id": "noisy-description",
+        "expected": "HIGH",
+        "actual": "MEDIUM",
+        "score": 35,
+        "delta": -1,
+        "tags": [
+          "noise"
+        ],
+        "rationale": "Relevant core skills remain explicit despite long unrelated boilerplate."
+      },
+      {
+        "id": "acronym-exact",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "acronym-control"
+        ],
+        "rationale": "Exact acronym agreement should work."
+      },
+      {
+        "id": "case-punctuation",
+        "expected": "HIGH",
+        "actual": "HIGH",
+        "score": 100,
+        "delta": 0,
+        "tags": [
+          "punctuation"
+        ],
+        "rationale": "Casing, hyphens and compatibility forms preserve the same phrases."
+      },
+      {
+        "id": "single-letter-c",
+        "expected": "HIGH",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -3,
+        "tags": [
+          "single-letter"
+        ],
+        "rationale": "Exact C language evidence is meaningful even though v1 excludes one-letter tokens."
+      },
+      {
+        "id": "negated-evidence",
+        "expected": "LOW",
+        "actual": "LOW",
+        "score": 30,
+        "delta": 0,
+        "tags": [
+          "negation"
+        ],
+        "rationale": "Explicit lack of experience should not count as strong positive evidence."
+      },
+      {
+        "id": "missing-both",
+        "expected": "NONE",
+        "actual": "NONE",
+        "score": 0,
+        "delta": 0,
+        "tags": [
+          "missing-both"
+        ],
+        "rationale": "No supplied evidence means no inferred relevance."
+      },
+      {
+        "id": "oversized-description",
+        "expected": "HIGH",
+        "actual": "NONE",
+        "score": 0,
+        "delta": -3,
+        "tags": [
+          "noise",
+          "bounds"
+        ],
+        "rationale": "Full skills exist in a description exceeding the protective length limit."
+      }
+    ]
+  },
+  "latency": {
+    "environment": {
+      "node": "v24.19.0",
+      "platform": "win32",
+      "arch": "x64"
+    },
+    "workload": {
+      "titleCharacters": 35,
+      "descriptionCharacters": 117,
+      "resumeCharacters": 99,
+      "keywordCount": 4
+    },
+    "methodology": "Sequential local timings; TS compilation outside timers; 10 pure warmups, 9 averaged pure samples; 1 helper/loader warmup + 9 samples; PDF 5 fresh children, no warmup. Network and real auth/DB latency excluded. Parent CPU excludes parser child CPU.",
+    "pure": {
+      "1": {
+        "wall": {
+          "samples": 9,
+          "minMs": 0.022752909999999973,
+          "medianMs": 0.033586920000000006,
+          "maxMs": 0.050638100000000005
+        },
+        "parentCpu": {
+          "samples": 9,
+          "minMs": 0.0141,
+          "medianMs": 0.0235,
+          "maxMs": 0.0296
+        },
+        "iterationsPerSample": 10000
+      },
+      "20": {
+        "wall": {
+          "samples": 9,
+          "minMs": 0.2698622999999998,
+          "medianMs": 0.3555128000000004,
+          "maxMs": 1.2138646999999991
+        },
+        "parentCpu": {
+          "samples": 9,
+          "minMs": 0.172,
+          "medianMs": 0.282,
+          "maxMs": 0.39
+        },
+        "iterationsPerSample": 1000
+      },
+      "50": {
+        "wall": {
+          "samples": 9,
+          "minMs": 1.2214494999999987,
+          "medianMs": 2.35435375,
+          "maxMs": 8.620017000000002
+        },
+        "parentCpu": {
+          "samples": 9,
+          "minMs": 0.625,
+          "medianMs": 0.665,
+          "maxMs": 1.015
+        },
+        "iterationsPerSample": 400
+      },
+      "100": {
+        "wall": {
+          "samples": 9,
+          "minMs": 0.8911310000000049,
+          "medianMs": 1.4833404999999948,
+          "maxMs": 3.092354000000014
+        },
+        "parentCpu": {
+          "samples": 9,
+          "minMs": 0.78,
+          "medianMs": 1.095,
+          "maxMs": 1.565
+        },
+        "iterationsPerSample": 200
+      }
+    },
+    "evidencePreparation": {
+      "wall": {
+        "samples": 9,
+        "minMs": 0.00848514499999983,
+        "medianMs": 0.010764969999999994,
+        "maxMs": 0.019201274999999986
+      },
+      "parentCpu": {
+        "samples": 9,
+        "minMs": 0.0078,
+        "medianMs": 0.01015,
+        "maxMs": 0.01245
+      },
+      "iterationsPerSample": 20000
+    },
+    "noisyTwentyJobs": {
+      "descriptionCharacters": 42525,
+      "timing": {
+        "wall": {
+          "samples": 5,
+          "minMs": 22.913579999999637,
+          "medianMs": 27.96541999999972,
+          "maxMs": 30.972419999999694
+        },
+        "parentCpu": {
+          "samples": 5,
+          "minMs": 15.6,
+          "medianMs": 28.2,
+          "maxMs": 31.2
+        },
+        "iterationsPerSample": 5
+      }
+    },
+    "helper": {
+      "profile-only": {
+        "samples": 9,
+        "minMs": 0.35710000000108266,
+        "medianMs": 0.6358000000000175,
+        "maxMs": 1.6178999999974621
+      },
+      "text": {
+        "samples": 9,
+        "minMs": 0.30129999999917345,
+        "medianMs": 0.3702000000012049,
+        "maxMs": 1.4861999999993714
+      },
+      "unavailable": {
+        "samples": 9,
+        "minMs": 0.3783000000003085,
+        "medianMs": 0.4893000000010943,
+        "maxMs": 0.8685000000004948
+      }
+    },
+    "loaders": {
+      "discover": {
+        "total": {
+          "samples": 9,
+          "minMs": 0.9362999999975727,
+          "medianMs": 1.600399999999354,
+          "maxMs": 2.2739000000001397
+        },
+        "callsIncludingWarmup": [
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50
+        ]
+      },
+      "search": {
+        "total": {
+          "samples": 9,
+          "minMs": 0.38810000000012224,
+          "medianMs": 0.5728000000017346,
+          "maxMs": 0.6281999999991967
+        },
+        "callsIncludingWarmup": [
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20
+        ]
+      },
+      "saved": {
+        "total": {
+          "samples": 9,
+          "minMs": 0.6406999999999243,
+          "medianMs": 0.7743999999984226,
+          "maxMs": 1.2415000000000873
+        },
+        "callsIncludingWarmup": [
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20
+        ]
+      }
+    },
+    "localPdf": {
+      "helper": {
+        "total": {
+          "samples": 5,
+          "minMs": 455.342099999998,
+          "medianMs": 594.6729999999989,
+          "maxMs": 1265.7193999999981
+        },
+        "extraction": {
+          "samples": 5,
+          "minMs": 454.5794999999998,
+          "medianMs": 594.2564999999995,
+          "maxMs": 1246.1227
+        },
+        "parser": {
+          "samples": 5,
+          "minMs": 451.0391000000018,
+          "medianMs": 593.8119999999981,
+          "maxMs": 1225.2094999999972
+        },
+        "calls": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "downloads": 5
+      },
+      "discover": {
+        "total": {
+          "samples": 5,
+          "minMs": 449.2655999999988,
+          "medianMs": 519.696600000003,
+          "maxMs": 628.1296000000002
+        },
+        "extraction": {
+          "samples": 5,
+          "minMs": 441.8640000000014,
+          "medianMs": 517.7621999999974,
+          "maxMs": 624.9009000000005
+        },
+        "parser": {
+          "samples": 5,
+          "minMs": 440.6167000000023,
+          "medianMs": 517.2316999999966,
+          "maxMs": 624.3005999999987
+        },
+        "calls": [
+          50,
+          50,
+          50,
+          50,
+          50
+        ],
+        "downloads": 5
+      },
+      "search": {
+        "total": {
+          "samples": 5,
+          "minMs": 415.83669999999984,
+          "medianMs": 502.4398000000001,
+          "maxMs": 744.0413000000044
+        },
+        "extraction": {
+          "samples": 5,
+          "minMs": 415.0665999999983,
+          "medianMs": 501.69970000000467,
+          "maxMs": 743.1847999999954
+        },
+        "parser": {
+          "samples": 5,
+          "minMs": 414.521799999995,
+          "medianMs": 501.34470000000147,
+          "maxMs": 741.7877999999982
+        },
+        "calls": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "downloads": 5
+      },
+      "saved": {
+        "total": {
+          "samples": 5,
+          "minMs": 523.9487000000008,
+          "medianMs": 578.5008000000016,
+          "maxMs": 784.2001000000018
+        },
+        "extraction": {
+          "samples": 5,
+          "minMs": 522.9772999999986,
+          "medianMs": 577.4003999999986,
+          "maxMs": 783.5767000000051
+        },
+        "parser": {
+          "samples": 5,
+          "minMs": 522.5435999999972,
+          "medianMs": 576.5302999999985,
+          "maxMs": 783.1140000000014
+        },
+        "calls": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "downloads": 5
+      }
+    }
+  }
+}
