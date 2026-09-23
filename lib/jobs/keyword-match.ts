@@ -1,17 +1,20 @@
 /**
- * Keyword fallback v1: evidence overlap, not a probability or a qualification claim.
+ * Keyword overlap v2: lexical evidence, not probability or qualification certainty.
  * Fixed weights: profile <= 70, resume <= 30. Missing channels are not reweighted.
- * No I/O, mutable global state, inferred skills, stemming, synonyms, or configuration.
+ * Fixed app-owned aliases, generic-skill discounts and explicit seniority adjustment.
+ * No I/O, inferred skills, stemming, per-user global state or user-controlled rules.
  */
 export interface MatchJobInput {
   readonly id: string;
   readonly title: string;
   readonly description: string;
+  readonly experienceLevel?: string | null;
 }
 
 export interface KeywordMatchEvidence {
   readonly profileKeywords?: readonly string[] | null;
   readonly resumeText?: string | null;
+  readonly experienceLevel?: string | null;
 }
 
 export interface PersonalizedJobScore {
@@ -40,6 +43,21 @@ const STOP_WORDS = new Set((
   'required requirements skills ability looking seeking'
 ).split(' '));
 
+export const KEYWORD_MATCH_VERSION = 'keyword-overlap-v2' as const;
+
+// Exact app-owned equivalences only. No general stemming or technology similarity.
+const ALIASES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  ai: Object.freeze(['artificial', 'intelligence']),
+  ml: Object.freeze(['machine', 'learning']),
+  crm: Object.freeze(['customer', 'relationship', 'management']),
+  js: Object.freeze(['javascript']),
+  ts: Object.freeze(['typescript']),
+});
+const GENERIC_PHRASES = new Set([
+  'communication', 'teamwork', 'leadership', 'problem solving', 'project management',
+]);
+const GENERIC_TERMS = new Set([...GENERIC_PHRASES].flatMap(phrase => phrase.split(' ')));
+
 function tokens(value: string | null | undefined, limit: number): string[] {
   if (typeof value !== 'string' || value.length > limit) return [];
   const normalized = value.normalize('NFKC').toLowerCase();
@@ -47,11 +65,67 @@ function tokens(value: string | null | undefined, limit: number): string[] {
   // Unicode letters/marks/numbers, internal dots and C++/C# suffixes. Other
   // punctuation (including hyphens/slashes) separates tokens; whitespace collapses.
   // Preserve short words here so phrase boundaries cannot bridge removed tokens.
-  return normalized.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\.[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*(?:\+\+|#)?/gu) ?? [];
+  const raw = normalized.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\.[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*(?:\+\+|#)?/gu) ?? [];
+  const canonical: string[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const token = raw[i];
+    // Millilitre quantities and TS clearance/SCI are not technical aliases.
+    const protectedContext = (token === 'ml' && /^\d+(?:\.\d+)?$/.test(raw[i - 1] ?? ''))
+      || (token === 'ts' && ['clearance', 'sci'].includes(raw[i + 1]));
+    if (token === 'software' && raw[i + 1] === 'developer') {
+      canonical.push('software', 'engineer'); i++;
+    } else canonical.push(...(!protectedContext && Object.hasOwn(ALIASES, token) ? ALIASES[token] : [token]));
+  }
+  // Alias expansion cannot bypass the existing field work bounds.
+  return canonical.join(' ').length <= limit ? canonical : [];
 }
 
 function useful(token: string): boolean {
   return token.length >= 2 && /\p{L}/u.test(token) && !STOP_WORDS.has(token);
+}
+
+
+type Level = { rank: number; track: 'general' | 'individual' | 'management' };
+function structuredLevel(value: unknown): Level | undefined {
+  const rank = ['entry', 'mid', 'senior', 'lead'].indexOf(typeof value === 'string' ? value : '');
+  return rank < 0 ? undefined : { rank: rank + 1, track: 'general' };
+}
+const LEVELS: Readonly<Record<string, number>> = Object.freeze({
+  intern: 0, junior: 1, mid: 2, senior: 3, staff: 4, principal: 4, lead: 4, manager: 3, director: 4,
+});
+const ROLE_WORDS = new Set([
+  'engineer', 'developer', 'designer', 'analyst', 'scientist', 'specialist',
+  'consultant', 'architect', 'administrator', 'technician', 'manager', 'director',
+]);
+function titleLevel(title: string): Level | undefined {
+  const parts = tokens(title, KEYWORD_MATCH_LIMITS.title);
+  const level = parts.slice(0, 4).find(part => Object.hasOwn(LEVELS, part));
+  if (!level) return undefined;
+  return { rank: LEVELS[level], track: parts.some(part => part === 'manager' || part === 'director') ? 'management' : 'individual' };
+}
+function resumeLevel(value: unknown): Level | undefined {
+  if (typeof value !== 'string' || value.length > KEYWORD_MATCH_LIMITS.resume) return undefined;
+  const normalized = value.normalize('NFKC').toLowerCase();
+  if (normalized.length > KEYWORD_MATCH_LIMITS.resume) return undefined;
+  const levels = new Map<string, Level>();
+  for (const line of normalized.split(/[\r\n]+/)) {
+    // Only leading self-role statements; "mentored junior engineers" is not one's level.
+    const role = line.trim().replace(/^(?:(?:i am|currently|current role|role|title)\s*[:\-]?\s+(?:a\s+)?)/, '');
+    const parts = tokens(role, KEYWORD_MATCH_LIMITS.title);
+    if (!Object.hasOwn(LEVELS, parts[0]) || !parts.slice(0, 8).some(part => ROLE_WORDS.has(part))) continue;
+    const level = titleLevel(role);
+    if (level) levels.set(level.rank + ':' + level.track, level);
+  }
+  // Conflicting historical statements are ambiguous; never choose a low one to penalize.
+  return levels.size === 1 ? [...levels.values()][0] : undefined;
+}
+function seniorityFactor(job: MatchJobInput, candidate: Level | undefined): number {
+  const required = structuredLevel(job.experienceLevel) ?? titleLevel(job.title);
+  if (!candidate || !required) return 1;
+  if (candidate.rank > 1 && candidate.track !== required.track
+    && candidate.track !== 'general' && required.track !== 'general') return 1;
+  const gap = Math.max(0, required.rank - candidate.rank);
+  return 1 / (1 + gap);
 }
 
 function prepareEvidence(evidence: KeywordMatchEvidence) {
@@ -64,6 +138,7 @@ function prepareEvidence(evidence: KeywordMatchEvidence) {
   }
   return {
     keywords: [...keywords],
+    level: structuredLevel(evidence.experienceLevel) ?? resumeLevel(evidence.resumeText),
     resume: new Set(tokens(evidence.resumeText, KEYWORD_MATCH_LIMITS.resume).filter(useful)),
   };
 }
@@ -79,7 +154,11 @@ function score(job: MatchJobInput, evidence: ReturnType<typeof prepareEvidence>)
   let profileCredit = 0;
   for (const keyword of evidence.keywords) {
     const phrase = ' ' + keyword + ' ';
-    profileCredit += title.includes(phrase) ? 1 : description.includes(phrase) ? 0.5 : 0;
+    const inTitle = title.includes(phrase);
+    const credit = inTitle ? 1 : description.includes(phrase) ? 0.5 : 0;
+    // Generic preferences retain some credit, strongest when explicit in the title.
+    const discount = GENERIC_PHRASES.has(keyword) ? (inTitle ? 0.5 : 0.25) : 1;
+    profileCredit += credit * discount;
   }
   const profilePoints = evidence.keywords.length ? 70 * profileCredit / evidence.keywords.length : 0;
 
@@ -88,12 +167,12 @@ function score(job: MatchJobInput, evidence: ReturnType<typeof prepareEvidence>)
   const titleTerms = new Set(titleTokens.filter(useful));
   const descriptionTerms = new Set(descriptionTokens.filter(token => useful(token) && !titleTerms.has(token)));
   let matchedWeight = 0;
-  for (const token of titleTerms) if (evidence.resume.has(token)) matchedWeight += 2;
-  for (const token of descriptionTerms) if (evidence.resume.has(token)) matchedWeight += 1;
+  for (const token of titleTerms) if (evidence.resume.has(token)) matchedWeight += GENERIC_TERMS.has(token) ? 0.5 : 2;
+  for (const token of descriptionTerms) if (evidence.resume.has(token)) matchedWeight += GENERIC_TERMS.has(token) ? 0.25 : 1;
   const totalWeight = 2 * titleTerms.size + descriptionTerms.size;
   const resumePoints = totalWeight ? 30 * matchedWeight / totalWeight : 0;
 
-  return Math.max(0, Math.min(100, Math.round(profilePoints + resumePoints)));
+  return Math.max(0, Math.min(100, Math.round((profilePoints + resumePoints) * seniorityFactor(job, evidence.level))));
 }
 
 export function scoreKeywordMatch(job: MatchJobInput, evidence: KeywordMatchEvidence = {}): number {

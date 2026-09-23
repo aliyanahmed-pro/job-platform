@@ -68,7 +68,7 @@ export function JobCard({
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                 {personalizedMatchScore}/100
               </span>
-              <span className="block text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Your match</span>
+              <span className="block text-[10px] text-zinc-400 dark:text-zinc-500 font-medium">Keyword match</span>
             </div>
           )}
         </div>

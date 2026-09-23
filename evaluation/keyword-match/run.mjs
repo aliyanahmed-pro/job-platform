@@ -11,9 +11,9 @@ export function classify(value) {
   if (!Number.isInteger(value) || value < 0 || value > 100) throw Error('Invalid score');
   return value === 0 ? 'NONE' : value < 35 ? 'LOW' : value < 70 ? 'MEDIUM' : 'HIGH';
 }
-export function evaluate(dataset = fixtures) {
+export function evaluate(dataset = fixtures, scorer = pure.scoreKeywordMatch) {
   const results = dataset.map(item => {
-    const score = pure.scoreKeywordMatch(item.job, item.evidence), actual = classify(score);
+    const score = scorer(item.job, item.evidence), actual = classify(score);
     const delta = BANDS.indexOf(actual) - BANDS.indexOf(item.expected);
     return { id: item.id, expected: item.expected, actual, score, delta, tags: item.tags, rationale: item.rationale };
   });

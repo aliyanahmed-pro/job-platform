@@ -33,12 +33,16 @@ export async function scoreCurrentUserJobs(jobs: readonly MatchJobInput[]): Prom
   if (!jobs.length) return { status: 'success', scores: [] };
 
   let profileKeywords: string[] = [];
+  let experienceLevel: string | undefined;
   try {
     const client = await createClient();
     const { data, error } = await client.from('profiles')
-      .select('job_preferences_keywords').eq('id', userId).maybeSingle();
+      .select('job_preferences_keywords, experience_level').eq('id', userId).maybeSingle();
     if (!error && Array.isArray(data?.job_preferences_keywords)) {
       profileKeywords = data.job_preferences_keywords;
+    }
+    if (!error && typeof data?.experience_level === 'string') {
+      experienceLevel = data.experience_level;
     }
   } catch {
     // Optional evidence failure must not break browsing or reveal backend errors.
@@ -58,5 +62,5 @@ export async function scoreCurrentUserJobs(jobs: readonly MatchJobInput[]): Prom
     // Treat unexpected extraction failure as missing resume evidence; never log it.
   }
 
-  return { status: 'success', scores: scoreKeywordMatches(jobs, { profileKeywords, resumeText }) };
+  return { status: 'success', scores: scoreKeywordMatches(jobs, { profileKeywords, resumeText, experienceLevel }) };
 }

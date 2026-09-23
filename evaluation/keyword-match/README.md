@@ -1,3 +1,6 @@
+> Historical 3C record. The current runner now uses the 3D calibrated scorer. Preserve `observed.json`; reproduce v1 via `calibrate.mjs --compact` and `baseline-v1.ts`. See the [3D report](../../docs/PHASE_3D_CALIBRATION_AND_REUSE.md) for the current comparison and reuse design.
+
+
 # Checkpoint 3C: keyword quality, latency, and semantic decision
 
 Starting commit: `d7cadc02437e19007379284ab9bc0ec1bc764429` on `phase-3-ai` (clean tree).

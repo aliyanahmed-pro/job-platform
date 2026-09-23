@@ -46,7 +46,7 @@ function harness({ jobs = rows(45), saved = actions(jobs), owner = 'owner', scor
   const visible = job => job && (!job.created_by_user_id || job.created_by_user_id === owner);
   const db = { from(table) {
     if (table === 'profiles') return {
-      select(columns) { assert.equal(columns, 'job_preferences_keywords'); return this; },
+      select(columns) { assert.equal(columns, 'job_preferences_keywords, experience_level'); return this; },
       eq(key, value) { assert.equal(key, 'id'); assert.equal(value, owner); return this; },
       async maybeSingle() { calls.profiles++; return { data: { job_preferences_keywords: keywords }, error: null }; },
     };
@@ -336,8 +336,8 @@ for (const value of [0, 53, 100, undefined, null, -1, 101, 3.5, NaN, Infinity]) 
       postedAt: null, matchScore: 99, personalizedMatchScore: value });
     const text = JSON.stringify(tree);
     if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100) {
-      assert.match(text, /Your match/); assert.match(text, new RegExp('children":\\[' + value + ',"/100"'));
-    } else assert.doesNotMatch(text, /Your match|\/100/);
+      assert.match(text, /Keyword match/); assert.match(text, new RegExp('children":\\[' + value + ',"/100"'));
+    } else assert.doesNotMatch(text, /Keyword match|\/100/);
     assert.doesNotMatch(text, /99%|probability|guarantee/);
   });
 }
@@ -361,7 +361,7 @@ test('Discover current and preview cards use personalized fields, never shared d
     assert.equal(node.props.score, value);
     return node.type(node.props);
   };
-  assert.match(JSON.stringify(preview(70)), /Your match/);
+  assert.match(JSON.stringify(preview(70)), /Keyword match/);
   for (const value of [undefined, null, NaN, -1, 101, 1.5]) assert.equal(preview(value), null);
 });
 

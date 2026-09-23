@@ -1,0 +1,1455 @@
+{
+  "startingCommit": "1a45e75bdecea4ae76311cc56384e85278d4abdd",
+  "rules": "keyword-overlap-v2; frozen 3C bands; aliases + generic discounts + explicit seniority; fixed 70/30 channel caps",
+  "diagnostic": {
+    "baseline": {
+      "fixtureCount": 36,
+      "agreement": 17,
+      "agreementPercent": 47.22222222222222,
+      "overestimates": [
+        "react-native",
+        "junior-principal",
+        "generic-skills-domain",
+        "transferable-manager",
+        "sparse-relevant"
+      ],
+      "underestimates": [
+        "realistic-frontend",
+        "engineer-developer",
+        "developer-engineer",
+        "machine-learning-ml",
+        "artificial-intelligence-ai",
+        "customer-management-crm",
+        "c-cpp",
+        "missing-profile",
+        "resume-only-partial",
+        "profile-only-description",
+        "description-heavy",
+        "noisy-description",
+        "single-letter-c",
+        "oversized-description"
+      ],
+      "falseHigh": [
+        "junior-principal"
+      ],
+      "falseLow": [
+        "engineer-developer",
+        "developer-engineer",
+        "machine-learning-ml",
+        "artificial-intelligence-ai",
+        "customer-management-crm",
+        "missing-profile",
+        "single-letter-c",
+        "oversized-description"
+      ],
+      "failuresByTag": {
+        "exact": [
+          "realistic-frontend"
+        ],
+        "weighting": [
+          "realistic-frontend",
+          "profile-only-description",
+          "description-heavy"
+        ],
+        "synonym": [
+          "engineer-developer",
+          "developer-engineer"
+        ],
+        "acronym": [
+          "machine-learning-ml",
+          "artificial-intelligence-ai",
+          "customer-management-crm"
+        ],
+        "substring": [
+          "c-cpp"
+        ],
+        "related": [
+          "c-cpp",
+          "react-native"
+        ],
+        "multiword": [],
+        "seniority": [
+          "junior-principal"
+        ],
+        "domain": [
+          "generic-skills-domain"
+        ],
+        "transferable": [
+          "generic-skills-domain",
+          "transferable-manager"
+        ],
+        "sparse": [
+          "sparse-relevant"
+        ],
+        "missing-resume": [],
+        "missing-profile": [
+          "missing-profile"
+        ],
+        "resume-only": [
+          "resume-only-partial"
+        ],
+        "profile-only": [
+          "profile-only-description"
+        ],
+        "title-heavy": [],
+        "description-heavy": [
+          "description-heavy"
+        ],
+        "repetition": [],
+        "noise": [
+          "noisy-description",
+          "oversized-description"
+        ],
+        "acronym-control": [],
+        "punctuation": [],
+        "single-letter": [
+          "single-letter-c"
+        ],
+        "negation": [],
+        "missing-both": [],
+        "bounds": [
+          "oversized-description"
+        ]
+      },
+      "substringFalsePositives": []
+    },
+    "calibrated": {
+      "fixtureCount": 36,
+      "agreement": 25,
+      "agreementPercent": 69.44444444444444,
+      "overestimates": [
+        "react-native",
+        "sparse-relevant"
+      ],
+      "underestimates": [
+        "realistic-frontend",
+        "c-cpp",
+        "missing-profile",
+        "resume-only-partial",
+        "profile-only-description",
+        "description-heavy",
+        "noisy-description",
+        "single-letter-c",
+        "oversized-description"
+      ],
+      "falseHigh": [],
+      "falseLow": [
+        "missing-profile",
+        "single-letter-c",
+        "oversized-description"
+      ],
+      "failuresByTag": {
+        "exact": [
+          "realistic-frontend"
+        ],
+        "weighting": [
+          "realistic-frontend",
+          "profile-only-description",
+          "description-heavy"
+        ],
+        "synonym": [],
+        "acronym": [],
+        "substring": [
+          "c-cpp"
+        ],
+        "related": [
+          "c-cpp",
+          "react-native"
+        ],
+        "multiword": [],
+        "seniority": [],
+        "domain": [],
+        "transferable": [],
+        "sparse": [
+          "sparse-relevant"
+        ],
+        "missing-resume": [],
+        "missing-profile": [
+          "missing-profile"
+        ],
+        "resume-only": [
+          "resume-only-partial"
+        ],
+        "profile-only": [
+          "profile-only-description"
+        ],
+        "title-heavy": [],
+        "description-heavy": [
+          "description-heavy"
+        ],
+        "repetition": [],
+        "noise": [
+          "noisy-description",
+          "oversized-description"
+        ],
+        "acronym-control": [],
+        "punctuation": [],
+        "single-letter": [
+          "single-letter-c"
+        ],
+        "negation": [],
+        "missing-both": [],
+        "bounds": [
+          "oversized-description"
+        ]
+      },
+      "substringFalsePositives": []
+    },
+    "newOverestimates": [],
+    "newSevereFalseHighs": [],
+    "newSevereFalseLows": [],
+    "delta": [
+      {
+        "id": "exact-frontend",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "realistic-frontend",
+        "expected": "HIGH",
+        "before": 58,
+        "after": 58,
+        "beforeBand": "MEDIUM",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "engineer-developer",
+        "expected": "HIGH",
+        "before": 15,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "developer-engineer",
+        "expected": "HIGH",
+        "before": 15,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "machine-learning-ml",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 100,
+        "beforeBand": "NONE",
+        "afterBand": "HIGH",
+        "beforeDistance": 3,
+        "afterDistance": 0
+      },
+      {
+        "id": "artificial-intelligence-ai",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 100,
+        "beforeBand": "NONE",
+        "afterBand": "HIGH",
+        "beforeDistance": 3,
+        "afterDistance": 0
+      },
+      {
+        "id": "customer-management-crm",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 93,
+        "beforeBand": "NONE",
+        "afterBand": "HIGH",
+        "beforeDistance": 3,
+        "afterDistance": 0
+      },
+      {
+        "id": "java-javascript",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "c-cpp",
+        "expected": "LOW",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "react-native",
+        "expected": "MEDIUM",
+        "before": 77,
+        "after": 77,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "c-react",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "sql-nosql",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "node-dot",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "next-dot",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "machine-learning-exact",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "data-analysis",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "junior-principal",
+        "expected": "LOW",
+        "before": 78,
+        "after": 19,
+        "beforeBand": "HIGH",
+        "afterBand": "LOW",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "frontend-accounting",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "generic-skills-domain",
+        "expected": "LOW",
+        "before": 50,
+        "after": 13,
+        "beforeBand": "MEDIUM",
+        "afterBand": "LOW",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "transferable-manager",
+        "expected": "MEDIUM",
+        "before": 82,
+        "after": 38,
+        "beforeBand": "HIGH",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "sparse-relevant",
+        "expected": "MEDIUM",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "sparse-unknown",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "missing-resume",
+        "expected": "HIGH",
+        "before": 70,
+        "after": 70,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "missing-profile",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 30,
+        "beforeBand": "LOW",
+        "afterBand": "LOW",
+        "beforeDistance": 2,
+        "afterDistance": 2
+      },
+      {
+        "id": "resume-only-partial",
+        "expected": "MEDIUM",
+        "before": 20,
+        "after": 20,
+        "beforeBand": "LOW",
+        "afterBand": "LOW",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "profile-only-description",
+        "expected": "HIGH",
+        "before": 35,
+        "after": 35,
+        "beforeBand": "MEDIUM",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "title-heavy",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "description-heavy",
+        "expected": "HIGH",
+        "before": 50,
+        "after": 50,
+        "beforeBand": "MEDIUM",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "repeated-keywords",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "noisy-description",
+        "expected": "HIGH",
+        "before": 35,
+        "after": 35,
+        "beforeBand": "MEDIUM",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "acronym-exact",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 97,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "case-punctuation",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "single-letter-c",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 3,
+        "afterDistance": 3
+      },
+      {
+        "id": "negated-evidence",
+        "expected": "LOW",
+        "before": 30,
+        "after": 30,
+        "beforeBand": "LOW",
+        "afterBand": "LOW",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "missing-both",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "oversized-description",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 3,
+        "afterDistance": 3
+      }
+    ]
+  },
+  "holdout": {
+    "baseline": {
+      "fixtureCount": 30,
+      "agreement": 12,
+      "agreementPercent": 40,
+      "overestimates": [
+        "react-web-native",
+        "junior-senior-rust",
+        "mid-senior-structured",
+        "unknown-level",
+        "generic-auditor",
+        "generic-title-transfer",
+        "manager-director",
+        "ic-management-unknown"
+      ],
+      "underestimates": [
+        "js-context",
+        "ts-context",
+        "ml-context",
+        "crm-context",
+        "software-role-context",
+        "profile-only-description-holdout",
+        "resume-only-holdout",
+        "unlisted-acronym",
+        "alias-deduplication",
+        "description-aliases"
+      ],
+      "falseHigh": [
+        "junior-senior-rust"
+      ],
+      "falseLow": [
+        "js-context",
+        "ts-context",
+        "ml-context",
+        "crm-context",
+        "software-role-context",
+        "resume-only-holdout",
+        "unlisted-acronym",
+        "description-aliases"
+      ],
+      "failuresByTag": {
+        "acronym": [
+          "js-context",
+          "ts-context",
+          "ml-context",
+          "crm-context",
+          "unlisted-acronym",
+          "alias-deduplication",
+          "description-aliases"
+        ],
+        "synonym": [
+          "software-role-context"
+        ],
+        "substring": [],
+        "related": [
+          "react-web-native"
+        ],
+        "seniority": [
+          "junior-senior-rust",
+          "mid-senior-structured",
+          "unknown-level",
+          "manager-director",
+          "ic-management-unknown"
+        ],
+        "sparse": [
+          "unknown-level"
+        ],
+        "generic": [
+          "generic-auditor",
+          "generic-title-transfer"
+        ],
+        "domain": [
+          "generic-auditor"
+        ],
+        "exact": [],
+        "profile-only": [
+          "profile-only-description-holdout"
+        ],
+        "resume-only": [
+          "resume-only-holdout"
+        ],
+        "negation": [],
+        "noise": [],
+        "description": [
+          "description-aliases"
+        ]
+      },
+      "substringFalsePositives": []
+    },
+    "calibrated": {
+      "fixtureCount": 30,
+      "agreement": 22,
+      "agreementPercent": 73.33333333333333,
+      "overestimates": [
+        "react-web-native",
+        "unknown-level",
+        "ic-management-unknown"
+      ],
+      "underestimates": [
+        "specific-plus-generic",
+        "profile-only-description-holdout",
+        "resume-only-holdout",
+        "unlisted-acronym",
+        "description-aliases"
+      ],
+      "falseHigh": [],
+      "falseLow": [
+        "resume-only-holdout",
+        "unlisted-acronym"
+      ],
+      "failuresByTag": {
+        "acronym": [
+          "unlisted-acronym",
+          "description-aliases"
+        ],
+        "synonym": [],
+        "substring": [],
+        "related": [
+          "react-web-native"
+        ],
+        "seniority": [
+          "unknown-level",
+          "ic-management-unknown"
+        ],
+        "sparse": [
+          "unknown-level"
+        ],
+        "generic": [
+          "specific-plus-generic"
+        ],
+        "domain": [],
+        "exact": [
+          "specific-plus-generic"
+        ],
+        "profile-only": [
+          "profile-only-description-holdout"
+        ],
+        "resume-only": [
+          "resume-only-holdout"
+        ],
+        "negation": [],
+        "noise": [],
+        "description": [
+          "description-aliases"
+        ]
+      },
+      "substringFalsePositives": []
+    },
+    "newOverestimates": [],
+    "newSevereFalseHighs": [],
+    "newSevereFalseLows": [],
+    "delta": [
+      {
+        "id": "js-context",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "ts-context",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "ml-context",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "crm-context",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 95,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "software-role-context",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 100,
+        "beforeBand": "LOW",
+        "afterBand": "HIGH",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "java-is-not-js",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "cpp-is-not-c",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "nosql-is-not-sql",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "react-web-native",
+        "expected": "MEDIUM",
+        "before": 80,
+        "after": 80,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "react-native-exact",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "junior-senior-rust",
+        "expected": "LOW",
+        "before": 90,
+        "after": 30,
+        "beforeBand": "HIGH",
+        "afterBand": "LOW",
+        "beforeDistance": 2,
+        "afterDistance": 0
+      },
+      {
+        "id": "mid-senior-structured",
+        "expected": "MEDIUM",
+        "before": 100,
+        "after": 50,
+        "beforeBand": "HIGH",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "staff-match",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "mentoring-not-own-level",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "unknown-level",
+        "expected": "MEDIUM",
+        "before": 90,
+        "after": 90,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "generic-auditor",
+        "expected": "LOW",
+        "before": 53,
+        "after": 13,
+        "beforeBand": "MEDIUM",
+        "afterBand": "LOW",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "generic-title-transfer",
+        "expected": "MEDIUM",
+        "before": 85,
+        "after": 39,
+        "beforeBand": "HIGH",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "specific-plus-generic",
+        "expected": "HIGH",
+        "before": 83,
+        "after": 65,
+        "beforeBand": "HIGH",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 0,
+        "afterDistance": 1
+      },
+      {
+        "id": "profile-only-description-holdout",
+        "expected": "HIGH",
+        "before": 35,
+        "after": 35,
+        "beforeBand": "MEDIUM",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "resume-only-holdout",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 30,
+        "beforeBand": "LOW",
+        "afterBand": "LOW",
+        "beforeDistance": 2,
+        "afterDistance": 2
+      },
+      {
+        "id": "negated-resume-holdout",
+        "expected": "LOW",
+        "before": 30,
+        "after": 30,
+        "beforeBand": "LOW",
+        "afterBand": "LOW",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "unlisted-acronym",
+        "expected": "HIGH",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 3,
+        "afterDistance": 3
+      },
+      {
+        "id": "ml-quantity",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "ts-clearance",
+        "expected": "NONE",
+        "before": 0,
+        "after": 0,
+        "beforeBand": "NONE",
+        "afterBand": "NONE",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "alias-deduplication",
+        "expected": "HIGH",
+        "before": 35,
+        "after": 100,
+        "beforeBand": "MEDIUM",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "manager-director",
+        "expected": "MEDIUM",
+        "before": 90,
+        "after": 45,
+        "beforeBand": "HIGH",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 1,
+        "afterDistance": 0
+      },
+      {
+        "id": "ic-management-unknown",
+        "expected": "MEDIUM",
+        "before": 85,
+        "after": 85,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 1,
+        "afterDistance": 1
+      },
+      {
+        "id": "associate-ambiguous",
+        "expected": "HIGH",
+        "before": 100,
+        "after": 100,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "long-boilerplate-title",
+        "expected": "HIGH",
+        "before": 87,
+        "after": 87,
+        "beforeBand": "HIGH",
+        "afterBand": "HIGH",
+        "beforeDistance": 0,
+        "afterDistance": 0
+      },
+      {
+        "id": "description-aliases",
+        "expected": "HIGH",
+        "before": 30,
+        "after": 65,
+        "beforeBand": "LOW",
+        "afterBand": "MEDIUM",
+        "beforeDistance": 2,
+        "afterDistance": 1
+      }
+    ]
+  },
+  "availabilityAlternatives": {
+    "fixed-70-30": {
+      "diagnostic": {
+        "fixtureCount": 36,
+        "agreement": 25,
+        "agreementPercent": 69.44444444444444,
+        "overestimates": [
+          "react-native",
+          "sparse-relevant"
+        ],
+        "underestimates": [
+          "realistic-frontend",
+          "c-cpp",
+          "missing-profile",
+          "resume-only-partial",
+          "profile-only-description",
+          "description-heavy",
+          "noisy-description",
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "falseHigh": [],
+        "falseLow": [
+          "missing-profile",
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "failuresByTag": {
+          "exact": [
+            "realistic-frontend"
+          ],
+          "weighting": [
+            "realistic-frontend",
+            "profile-only-description",
+            "description-heavy"
+          ],
+          "synonym": [],
+          "acronym": [],
+          "substring": [
+            "c-cpp"
+          ],
+          "related": [
+            "c-cpp",
+            "react-native"
+          ],
+          "multiword": [],
+          "seniority": [],
+          "domain": [],
+          "transferable": [],
+          "sparse": [
+            "sparse-relevant"
+          ],
+          "missing-resume": [],
+          "missing-profile": [
+            "missing-profile"
+          ],
+          "resume-only": [
+            "resume-only-partial"
+          ],
+          "profile-only": [
+            "profile-only-description"
+          ],
+          "title-heavy": [],
+          "description-heavy": [
+            "description-heavy"
+          ],
+          "repetition": [],
+          "noise": [
+            "noisy-description",
+            "oversized-description"
+          ],
+          "acronym-control": [],
+          "punctuation": [],
+          "single-letter": [
+            "single-letter-c"
+          ],
+          "negation": [],
+          "missing-both": [],
+          "bounds": [
+            "oversized-description"
+          ]
+        },
+        "substringFalsePositives": []
+      },
+      "holdout": {
+        "fixtureCount": 30,
+        "agreement": 22,
+        "agreementPercent": 73.33333333333333,
+        "overestimates": [
+          "react-web-native",
+          "unknown-level",
+          "ic-management-unknown"
+        ],
+        "underestimates": [
+          "specific-plus-generic",
+          "profile-only-description-holdout",
+          "resume-only-holdout",
+          "unlisted-acronym",
+          "description-aliases"
+        ],
+        "falseHigh": [],
+        "falseLow": [
+          "resume-only-holdout",
+          "unlisted-acronym"
+        ],
+        "failuresByTag": {
+          "acronym": [
+            "unlisted-acronym",
+            "description-aliases"
+          ],
+          "synonym": [],
+          "substring": [],
+          "related": [
+            "react-web-native"
+          ],
+          "seniority": [
+            "unknown-level",
+            "ic-management-unknown"
+          ],
+          "sparse": [
+            "unknown-level"
+          ],
+          "generic": [
+            "specific-plus-generic"
+          ],
+          "domain": [],
+          "exact": [
+            "specific-plus-generic"
+          ],
+          "profile-only": [
+            "profile-only-description-holdout"
+          ],
+          "resume-only": [
+            "resume-only-holdout"
+          ],
+          "negation": [],
+          "noise": [],
+          "description": [
+            "description-aliases"
+          ]
+        },
+        "substringFalsePositives": []
+      }
+    },
+    "reweight-available-to-100": {
+      "diagnostic": {
+        "fixtureCount": 36,
+        "agreement": 26,
+        "agreementPercent": 72.22222222222223,
+        "overestimates": [
+          "react-native",
+          "sparse-relevant",
+          "negated-evidence"
+        ],
+        "underestimates": [
+          "realistic-frontend",
+          "c-cpp",
+          "profile-only-description",
+          "description-heavy",
+          "noisy-description",
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "falseHigh": [
+          "negated-evidence"
+        ],
+        "falseLow": [
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "failuresByTag": {
+          "exact": [
+            "realistic-frontend"
+          ],
+          "weighting": [
+            "realistic-frontend",
+            "profile-only-description",
+            "description-heavy"
+          ],
+          "synonym": [],
+          "acronym": [],
+          "substring": [
+            "c-cpp"
+          ],
+          "related": [
+            "c-cpp",
+            "react-native"
+          ],
+          "multiword": [],
+          "seniority": [],
+          "domain": [],
+          "transferable": [],
+          "sparse": [
+            "sparse-relevant"
+          ],
+          "missing-resume": [],
+          "missing-profile": [],
+          "resume-only": [],
+          "profile-only": [
+            "profile-only-description"
+          ],
+          "title-heavy": [],
+          "description-heavy": [
+            "description-heavy"
+          ],
+          "repetition": [],
+          "noise": [
+            "noisy-description",
+            "oversized-description"
+          ],
+          "acronym-control": [],
+          "punctuation": [],
+          "single-letter": [
+            "single-letter-c"
+          ],
+          "negation": [
+            "negated-evidence"
+          ],
+          "missing-both": [],
+          "bounds": [
+            "oversized-description"
+          ]
+        },
+        "substringFalsePositives": []
+      },
+      "holdout": {
+        "fixtureCount": 30,
+        "agreement": 22,
+        "agreementPercent": 73.33333333333333,
+        "overestimates": [
+          "react-web-native",
+          "unknown-level",
+          "negated-resume-holdout",
+          "ic-management-unknown"
+        ],
+        "underestimates": [
+          "specific-plus-generic",
+          "profile-only-description-holdout",
+          "unlisted-acronym",
+          "description-aliases"
+        ],
+        "falseHigh": [
+          "negated-resume-holdout"
+        ],
+        "falseLow": [
+          "unlisted-acronym"
+        ],
+        "failuresByTag": {
+          "acronym": [
+            "unlisted-acronym",
+            "description-aliases"
+          ],
+          "synonym": [],
+          "substring": [],
+          "related": [
+            "react-web-native"
+          ],
+          "seniority": [
+            "unknown-level",
+            "ic-management-unknown"
+          ],
+          "sparse": [
+            "unknown-level"
+          ],
+          "generic": [
+            "specific-plus-generic"
+          ],
+          "domain": [],
+          "exact": [
+            "specific-plus-generic"
+          ],
+          "profile-only": [
+            "profile-only-description-holdout"
+          ],
+          "resume-only": [
+            "negated-resume-holdout"
+          ],
+          "negation": [
+            "negated-resume-holdout"
+          ],
+          "noise": [],
+          "description": [
+            "description-aliases"
+          ]
+        },
+        "substringFalsePositives": []
+      }
+    },
+    "bounded-profile-85-resume-50": {
+      "diagnostic": {
+        "fixtureCount": 36,
+        "agreement": 24,
+        "agreementPercent": 66.66666666666667,
+        "overestimates": [
+          "react-native",
+          "sparse-relevant",
+          "negated-evidence"
+        ],
+        "underestimates": [
+          "realistic-frontend",
+          "c-cpp",
+          "missing-profile",
+          "resume-only-partial",
+          "profile-only-description",
+          "description-heavy",
+          "noisy-description",
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "falseHigh": [],
+        "falseLow": [
+          "single-letter-c",
+          "oversized-description"
+        ],
+        "failuresByTag": {
+          "exact": [
+            "realistic-frontend"
+          ],
+          "weighting": [
+            "realistic-frontend",
+            "profile-only-description",
+            "description-heavy"
+          ],
+          "synonym": [],
+          "acronym": [],
+          "substring": [
+            "c-cpp"
+          ],
+          "related": [
+            "c-cpp",
+            "react-native"
+          ],
+          "multiword": [],
+          "seniority": [],
+          "domain": [],
+          "transferable": [],
+          "sparse": [
+            "sparse-relevant"
+          ],
+          "missing-resume": [],
+          "missing-profile": [
+            "missing-profile"
+          ],
+          "resume-only": [
+            "resume-only-partial"
+          ],
+          "profile-only": [
+            "profile-only-description"
+          ],
+          "title-heavy": [],
+          "description-heavy": [
+            "description-heavy"
+          ],
+          "repetition": [],
+          "noise": [
+            "noisy-description",
+            "oversized-description"
+          ],
+          "acronym-control": [],
+          "punctuation": [],
+          "single-letter": [
+            "single-letter-c"
+          ],
+          "negation": [
+            "negated-evidence"
+          ],
+          "missing-both": [],
+          "bounds": [
+            "oversized-description"
+          ]
+        },
+        "substringFalsePositives": []
+      },
+      "holdout": {
+        "fixtureCount": 30,
+        "agreement": 21,
+        "agreementPercent": 70,
+        "overestimates": [
+          "react-web-native",
+          "unknown-level",
+          "negated-resume-holdout",
+          "ic-management-unknown"
+        ],
+        "underestimates": [
+          "specific-plus-generic",
+          "profile-only-description-holdout",
+          "resume-only-holdout",
+          "unlisted-acronym",
+          "description-aliases"
+        ],
+        "falseHigh": [],
+        "falseLow": [
+          "unlisted-acronym"
+        ],
+        "failuresByTag": {
+          "acronym": [
+            "unlisted-acronym",
+            "description-aliases"
+          ],
+          "synonym": [],
+          "substring": [],
+          "related": [
+            "react-web-native"
+          ],
+          "seniority": [
+            "unknown-level",
+            "ic-management-unknown"
+          ],
+          "sparse": [
+            "unknown-level"
+          ],
+          "generic": [
+            "specific-plus-generic"
+          ],
+          "domain": [],
+          "exact": [
+            "specific-plus-generic"
+          ],
+          "profile-only": [
+            "profile-only-description-holdout"
+          ],
+          "resume-only": [
+            "resume-only-holdout",
+            "negated-resume-holdout"
+          ],
+          "negation": [
+            "negated-resume-holdout"
+          ],
+          "noise": [],
+          "description": [
+            "description-aliases"
+          ]
+        },
+        "substringFalsePositives": []
+      }
+    }
+  }
+}

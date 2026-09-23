@@ -1,0 +1,194 @@
+{
+  "checkpoint": "3D",
+  "mode": "no-parser",
+  "environment": {
+    "node": "v24.19.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "workload": {
+    "titleCharacters": 35,
+    "descriptionCharacters": 117,
+    "resumeCharacters": 99,
+    "keywordCount": 4
+  },
+  "methodology": "Sequential local timings; TS compilation outside timers; 10 pure warmups, 9 averaged pure samples; 1 helper/loader warmup + 9 samples; PDF 5 fresh children, no warmup. Network and real auth/DB latency excluded. Parent CPU excludes parser child CPU.",
+  "pure": {
+    "1": {
+      "wall": {
+        "samples": 9,
+        "minMs": 0.02425737000000004,
+        "medianMs": 0.034734740000000014,
+        "maxMs": 0.06698953000000002
+      },
+      "parentCpu": {
+        "samples": 9,
+        "minMs": 0.025,
+        "medianMs": 0.0297,
+        "maxMs": 0.0594
+      },
+      "iterationsPerSample": 10000
+    },
+    "20": {
+      "wall": {
+        "samples": 9,
+        "minMs": 0.3083882999999996,
+        "medianMs": 0.6356597999999994,
+        "maxMs": 0.9000256999999993
+      },
+      "parentCpu": {
+        "samples": 9,
+        "minMs": 0.281,
+        "medianMs": 0.577,
+        "maxMs": 0.641
+      },
+      "iterationsPerSample": 1000
+    },
+    "50": {
+      "wall": {
+        "samples": 9,
+        "minMs": 0.7374407500000006,
+        "medianMs": 1.7275127500000007,
+        "maxMs": 1.9519572500000004
+      },
+      "parentCpu": {
+        "samples": 9,
+        "minMs": 0.665,
+        "medianMs": 1.445,
+        "maxMs": 1.6025
+      },
+      "iterationsPerSample": 400
+    },
+    "100": {
+      "wall": {
+        "samples": 9,
+        "minMs": 2.634527500000004,
+        "medianMs": 3.2757094999999934,
+        "maxMs": 3.8156494999999997
+      },
+      "parentCpu": {
+        "samples": 9,
+        "minMs": 2.185,
+        "medianMs": 2.97,
+        "maxMs": 3.52
+      },
+      "iterationsPerSample": 200
+    }
+  },
+  "evidencePreparation": {
+    "wall": {
+      "samples": 9,
+      "minMs": 0.011609835000000021,
+      "medianMs": 0.017607275000000117,
+      "maxMs": 0.03281487500000003
+    },
+    "parentCpu": {
+      "samples": 9,
+      "minMs": 0.0125,
+      "medianMs": 0.0164,
+      "maxMs": 0.0289
+    },
+    "iterationsPerSample": 20000
+  },
+  "noisyTwentyJobs": {
+    "descriptionCharacters": 42525,
+    "timing": {
+      "wall": {
+        "samples": 5,
+        "minMs": 43.20279999999984,
+        "medianMs": 45.59911999999967,
+        "maxMs": 59.604699999999866
+      },
+      "parentCpu": {
+        "samples": 5,
+        "minMs": 40.6,
+        "medianMs": 43.6,
+        "maxMs": 59.4
+      },
+      "iterationsPerSample": 5
+    }
+  },
+  "helper": {
+    "profile-only": {
+      "samples": 9,
+      "minMs": 0.9052000000010594,
+      "medianMs": 1.7131000000008498,
+      "maxMs": 2.8561999999983527
+    },
+    "text": {
+      "samples": 9,
+      "minMs": 0.926500000001397,
+      "medianMs": 1.2191000000020722,
+      "maxMs": 1.9009000000005472
+    },
+    "unavailable": {
+      "samples": 9,
+      "minMs": 0.6925000000010186,
+      "medianMs": 1.0751000000018394,
+      "maxMs": 1.597300000001269
+    }
+  },
+  "loaders": {
+    "discover": {
+      "total": {
+        "samples": 9,
+        "minMs": 2.050199999997858,
+        "medianMs": 3.3392000000021653,
+        "maxMs": 14.851199999997334
+      },
+      "callsIncludingWarmup": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    "search": {
+      "total": {
+        "samples": 9,
+        "minMs": 1.1661000000021886,
+        "medianMs": 1.661500000001979,
+        "maxMs": 3.8654999999998836
+      },
+      "callsIncludingWarmup": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    },
+    "saved": {
+      "total": {
+        "samples": 9,
+        "minMs": 1.2610999999997148,
+        "medianMs": 1.422099999999773,
+        "maxMs": 2.738900000000285
+      },
+      "callsIncludingWarmup": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ]
+    }
+  },
+  "localPdf": {}
+}

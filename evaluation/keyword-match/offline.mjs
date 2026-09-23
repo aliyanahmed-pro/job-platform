@@ -11,7 +11,7 @@ import { syntheticPDF } from '../../tests/fixtures/resume/synthetic-pdf.mjs';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const OWNER = '00000000-0000-4000-8000-000000000001'; // synthetic, never used against a service
 const SOURCE_FILES = new Set([
-  'lib/jobs/keyword-match.ts', 'lib/jobs/personalized-match.ts', 'lib/jobs/with-personalized-match.ts',
+  'evaluation/keyword-match/baseline-v1.ts', 'lib/jobs/keyword-match.ts', 'lib/jobs/personalized-match.ts', 'lib/jobs/with-personalized-match.ts',
   'lib/jobs/search-params.ts', 'lib/jobs/discover-params.ts', 'lib/jobs/saved-params.ts',
   'lib/supabase/discover.ts', 'lib/supabase/search.ts', 'lib/supabase/saved.ts',
   'lib/resume/extract.ts', 'lib/resume/storage.ts', 'lib/resume/parser.ts',
@@ -99,7 +99,7 @@ export function createHarness(mode = 'text', count = 50) {
         range(start, end) { from = start; to = end; return this; },
         maybeSingle: async () => {
           assert.equal(table, 'profiles'); metrics.queries++;
-          return { data: columns === 'job_preferences_keywords'
+          return { data: columns === 'job_preferences_keywords, experience_level'
             ? { job_preferences_keywords: [...workload.profileKeywords] }
             : { resume_storage_path: OWNER + '/synthetic.pdf' }, error: null };
         },

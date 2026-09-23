@@ -5,6 +5,8 @@ import { fixtures } from '../evaluation/keyword-match/fixtures.mjs';
 import { BANDS, NOISY_DESCRIPTION, classify, evaluate, summarize } from '../evaluation/keyword-match/run.mjs';
 import { createHarness, loadOffline } from '../evaluation/keyword-match/offline.mjs';
 
+const baselineScore = loadOffline('evaluation/keyword-match/baseline-v1.ts').scoreKeywordMatch;
+
 test('evaluation band boundaries are explicit and invalid scores are rejected', () => {
   assert.deepEqual([0, 1, 34, 35, 69, 70, 100].map(classify), ['NONE', 'LOW', 'LOW', 'MEDIUM', 'MEDIUM', 'HIGH', 'HIGH']);
   for (const value of [-1, 101, NaN, Infinity, 1.5, null, '70']) assert.throws(() => classify(value));
@@ -22,8 +24,8 @@ test('fixtures are immutable, unique, synthetic and contain only the explicit ev
   }
 });
 test('evaluation is deterministic and preserves mismatches instead of requiring all fixtures to pass', () => {
-  const result = evaluate();
-  assert.deepEqual(result, evaluate());
+  const result = evaluate(fixtures, baselineScore);
+  assert.deepEqual(result, evaluate(fixtures, baselineScore));
   assert.ok(result.agreement > 0 && result.agreement < result.fixtureCount);
   assert.equal(result.results.filter(row => row.delta !== 0).length,
     result.overestimates.length + result.underestimates.length);
@@ -96,5 +98,5 @@ test('long-description latency workload exercises tokenization within the protec
 
 test('recorded quality artifact matches the deterministic scorer and frozen fixture set', () => {
   const artifact = JSON.parse(readFileSync(new URL('../evaluation/keyword-match/observed.json', import.meta.url), 'utf8'));
-  assert.deepEqual(artifact.quality, evaluate());
+  assert.deepEqual(artifact.quality, evaluate(fixtures, baselineScore));
 });

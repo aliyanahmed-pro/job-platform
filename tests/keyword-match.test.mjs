@@ -131,7 +131,7 @@ function harness(options = {}) {
     assert.equal(table, 'profiles');
     const filters = [];
     return {
-      select(columns) { assert.equal(columns, 'job_preferences_keywords'); return this; },
+      select(columns) { assert.equal(columns, 'job_preferences_keywords, experience_level'); return this; },
       eq(key, value) { filters.push([key, value]); return this; },
       update: write, insert: write, upsert: write, delete: write,
       async maybeSingle() {
@@ -281,4 +281,23 @@ test('server boundary is internal, with no action endpoint or client wiring', ()
     const source = readFileSync('app/(app)/' + page + '/' + page + '-client.tsx', 'utf8');
     assert.doesNotMatch(source, /lib\/jobs\/(?:personalized-match|keyword-match|with-personalized-match)|lib\/resume\//);
   }
+});
+
+test('authenticated helper uses explicit profile experience without returning private evidence', async () => {
+  const h = harness({
+    rows: { 'owner-a': { job_preferences_keywords: ['python'], experience_level: 'entry' } },
+    extraction: { status: 'success', text: 'Senior Python Engineer' },
+  });
+  const result = await h.run([job('Senior Python Engineer')]);
+  assert.deepEqual(result.scores, [{ jobId: 'job-1', personalizedMatchScore: 33 }]);
+  assert.equal(h.calls.extraction.length, 1); assert.equal(h.calls.profiles.length, 1);
+  safe(result, h.calls);
+});
+
+test('unrecognized profile level falls back to explicit resume evidence', async () => {
+  const h = harness({
+    rows: { 'owner-a': { job_preferences_keywords: ['python'], experience_level: 'not-a-level' } },
+    extraction: { status: 'success', text: 'Senior Python Engineer' },
+  });
+  assert.equal((await h.run([job('Senior Python Engineer')])).scores[0].personalizedMatchScore, 100);
 });
