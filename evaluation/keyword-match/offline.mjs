@@ -15,6 +15,7 @@ const SOURCE_FILES = new Set([
   'lib/jobs/search-params.ts', 'lib/jobs/discover-params.ts', 'lib/jobs/saved-params.ts',
   'lib/supabase/discover.ts', 'lib/supabase/search.ts', 'lib/supabase/saved.ts',
   'lib/resume/extract.ts', 'lib/resume/storage.ts', 'lib/resume/parser.ts',
+  'lib/resume/evidence/snapshot.ts', 'lib/resume/evidence/types.ts',
   'lib/resume/identity.ts', 'lib/resume/normalize.ts', 'lib/resume/limits.ts',
 ]);
 const denied = () => { throw Error('Offline evaluation denied external capability'); };
@@ -115,7 +116,10 @@ export function createHarness(mode = 'text', count = 50) {
     },
     storage: { from(bucket) {
       assert.equal(bucket, 'resumes');
-      return { download(ownedPath) {
+      return {
+        async info(ownedPath) { return { error: null, data: { id: 'synthetic-object', version: 'synthetic-version', name: ownedPath, bucketId: 'resumes', size: bytes.length } }; },
+        download(ownedPath, options) {
+        assert.deepEqual(options, { versionId: 'synthetic-version' });
         assert.equal(ownedPath, OWNER + '/synthetic.pdf'); metrics.downloads++;
         return { asStream: async () => ({ error: null, data: new ReadableStream({
           start(controller) { controller.enqueue(bytes); controller.close(); },
@@ -127,13 +131,19 @@ export function createHarness(mode = 'text', count = 50) {
     '@/lib/auth/claims': { getClaims: async () => { metrics.auth++; return { sub: OWNER }; } },
     '@/lib/supabase/server': { createClient: async () => db },
   };
-  if (mode !== 'pdf') mocks['@/lib/resume/extract'] = {
-    extractCurrentUserResume: async () => {
+  // Mock the new evidence boundary without permitting the backend driver or credentials.
+  // PDF mode still exercises the real exact-generation extractor using synthetic transport.
+  mocks['@/lib/resume/evidence/current'] = {
+    currentResumeEvidence: async () => {
       const start = performance.now();
-      const result = mode === 'text' ? { status: 'success', text: workload.resumeText }
-        : mode === 'profile-only' ? { status: 'no_resume' } : { status: 'extraction_failed', reason: 'timeout' };
-      metrics.extractionsMs.push(performance.now() - start);
-      return result;
+      const result = mode === 'pdf'
+        ? await loadOffline('lib/resume/extract.ts', mocks, cache, metrics).extractCurrentUserResume()
+        : mode === 'text' ? { status: 'success', text: workload.resumeText }
+        : { status: 'unavailable' };
+      if (mode !== 'pdf') metrics.extractionsMs.push(performance.now() - start);
+      return result.status === 'success'
+        ? { status: 'success', evidence: loadOffline('lib/jobs/keyword-match.ts', mocks, cache, metrics).deriveResumeKeywordEvidence(result.text) }
+        : result;
     },
   };
   const cache = new Map();

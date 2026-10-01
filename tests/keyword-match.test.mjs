@@ -154,12 +154,14 @@ function harness(options = {}) {
       if (options.clientThrows) throw Error(PRIVATE);
       return client;
     } },
-    '@/lib/resume/extract': { extractCurrentUserResume: async (...args) => {
+    '@/lib/resume/evidence/current': { currentResumeEvidence: async (...args) => {
       assert.deepEqual(args, []);
       calls.extraction.push(owner);
       if (options.extractThrows) throw Error(PRIVATE);
-      return options.extraction ?? { status: 'success', text: owner === 'owner-a' ? 'Python ' + PRIVATE : 'Rust ' + PRIVATE,
+      const result = options.extraction ?? { status: 'success', text: owner === 'owner-a' ? 'Python ' + PRIVATE : 'Rust ' + PRIVATE,
         contentHash: 'sha256:PRIVATE', extractorVersion: 'resume-extraction-v1', pageCount: 1 };
+      if (result.reason === 'authentication_unavailable') return { status: 'authentication_unavailable' };
+      return result.status === 'success' ? { status: 'success', evidence: pure.deriveResumeKeywordEvidence(result.text) } : result;
     } },
     './keyword-match': pure,
   };

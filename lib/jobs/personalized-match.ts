@@ -2,8 +2,8 @@ import 'server-only';
 
 import { getClaims } from '@/lib/auth/claims';
 import { createClient } from '@/lib/supabase/server';
-import { extractCurrentUserResume } from '@/lib/resume/extract';
-import { scoreKeywordMatches, type MatchJobInput, type PersonalizedJobScore } from './keyword-match';
+import { currentResumeEvidence } from '@/lib/resume/evidence/current';
+import { scoreKeywordMatches, type MatchJobInput, type PersonalizedJobScore, type ResumeKeywordEvidence } from './keyword-match';
 
 export type PersonalizedMatchResult =
   | { status: 'success'; scores: PersonalizedJobScore[] }
@@ -15,7 +15,7 @@ const MAX_BATCH_JOBS = 100;
  * Internal foundation, not a Server Action or endpoint.
  * Caller must pass trusted jobs from an authenticated, RLS-filtered loader and
  * invoke once for the whole request batch, never once per card. At most 100 jobs;
- * larger views need pagination before integration. No cross-request cache.
+ * larger views need pagination before integration. Private generation-bound evidence reuse.
  * Only IDs and scores leave this boundary: no keywords, resume text or metadata.
  */
 export async function scoreCurrentUserJobs(jobs: readonly MatchJobInput[]): Promise<PersonalizedMatchResult> {
@@ -48,19 +48,15 @@ export async function scoreCurrentUserJobs(jobs: readonly MatchJobInput[]): Prom
     // Optional evidence failure must not break browsing or reveal backend errors.
   }
 
-  let resumeText: string | undefined;
+  let resumeEvidence: ResumeKeywordEvidence | undefined;
   try {
-    // Existing helper rechecks auth/ownership and all download/parser limits.
-    // Exactly one extraction attempt for the batch, including resume-only scoring.
-    const resume = await extractCurrentUserResume();
+    const resume = await currentResumeEvidence();
     if (resume.status === 'unauthenticated') return { status: 'unauthenticated', scores: [] };
-    if (resume.status === 'extraction_failed' && resume.reason === 'authentication_unavailable') {
-      return { status: 'unavailable', scores: [] };
-    }
-    if (resume.status === 'success') resumeText = resume.text;
+    if (resume.status === 'authentication_unavailable') return { status: 'unavailable', scores: [] };
+    if (resume.status === 'success') resumeEvidence = resume.evidence;
   } catch {
     // Treat unexpected extraction failure as missing resume evidence; never log it.
   }
 
-  return { status: 'success', scores: scoreKeywordMatches(jobs, { profileKeywords, resumeText, experienceLevel }) };
+  return { status: 'success', scores: scoreKeywordMatches(jobs, { profileKeywords, resumeEvidence, experienceLevel }) };
 }

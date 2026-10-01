@@ -152,11 +152,15 @@ test('pure scorer and server helper keep I/O, persistence, providers and per-use
   const dependencies = JSON.parse(readFileSync('package.json', 'utf8'));
   assert.doesNotMatch(JSON.stringify(dependencies), /pgvector|embedding|transformers|sentence-transformers/i);
 });
-test('3D design-only fence: migrations and parser/security implementation remain at the inspected baseline', () => {
+test('3D baseline retained except explicitly authorized 3E extraction and dependency changes', () => {
   // Intentionally scoped to 3D. A future explicitly approved persistence checkpoint must review this fence.
   const fence = JSON.parse(readFileSync('evaluation/keyword-match/design-only-fence.json', 'utf8'));
   assert.deepEqual(readdirSync('supabase/migrations').sort(), Object.keys(fence).filter(file => file.startsWith('supabase/migrations/')).map(file => file.split('/').at(-1)).sort());
+  // 3E explicitly authorizes extraction/storage wiring and PostgreSQL dependency.
+  // Old migrations, parser implementation, upload actions and calibration stay frozen.
+  const authorized3E = new Set(['lib/resume/extract.ts', 'lib/resume/storage.ts', 'package.json', 'package-lock.json']);
   for (const [file, expected] of Object.entries(fence)) {
+    if (authorized3E.has(file)) continue;
     assert.equal(createHash('sha256').update(readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n')).digest('hex'), expected, file);
   }
 });

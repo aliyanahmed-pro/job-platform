@@ -23,7 +23,7 @@ export function resolveOwnedResumePath(storedPath: unknown, userId: string): str
   return path.length <= MAX_STORAGE_PATH_CHARACTERS ? path : null;
 }
 
-export async function downloadResumeBytes(client: ResumeClient, ownedPath: string): Promise<DownloadResult> {
+export async function downloadResumeBytes(client: ResumeClient, ownedPath: string, versionId?: string): Promise<DownloadResult> {
   const controller = new AbortController();
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let complete = false;
@@ -44,7 +44,7 @@ export async function downloadResumeBytes(client: ResumeClient, ownedPath: strin
 
   const download = async (): Promise<DownloadResult> => {
     const { data, error } = await client.storage.from('resumes')
-      .download(ownedPath, {}, { signal: controller.signal, cache: 'no-store' })
+      .download(ownedPath, versionId ? { versionId } : {}, { signal: controller.signal, cache: 'no-store' })
       .asStream();
     // Also handle a transport that resolves after our deadline.
     if (controller.signal.aborted) {

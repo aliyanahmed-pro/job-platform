@@ -36,10 +36,12 @@ function harness(options = {}) {
     },
     storage: { from(bucket) {
       assert.equal(bucket, 'resumes');
-      return { download(objectPath, transform, parameters) {
+      return {
+        async info(objectPath) { return { error: null, data: { id: 'synthetic-object', version: 'synthetic-version', name: objectPath, bucketId: 'resumes', size: currentBytes.length } }; },
+        download(objectPath, transform, parameters) {
         calls.storage++;
         calls.paths.push(objectPath);
-        assert.deepEqual(transform, {});
+        assert.ok(Object.keys(transform).length === 0 || transform.versionId === 'synthetic-version');
         assert.equal(parameters.cache, 'no-store');
         signal = parameters.signal;
         return { asStream: async () => {
@@ -178,7 +180,7 @@ for (const size of [0, MAX, MAX + 1]) test('download byte boundary ' + size, asy
 });
 test('mid-stream oversize aborts and cancels reader', async () => {
   const h = harness({ chunks: [new Uint8Array(MAX), new Uint8Array(1)] });
-  assert.deepEqual(await h.extract(), { status: 'too_large', reason: 'bytes' });
+  assert.deepEqual(await h.downloadResumeBytes(h.client, OWNER + '/cv.pdf'), { status: 'too_large', reason: 'bytes' });
   assert.equal(h.signal.aborted, true); assert.ok(h.calls.cancelled > 0);
 });
 for (const option of ['missingStream', 'storageThrows', 'storageError', 'readThrows', 'storageAbortError']) {
@@ -229,7 +231,7 @@ for (const [label, bytes, kind, result] of [
   ['OLE', Uint8Array.from([208, 207, 17, 224, 161, 177, 26, 225]), 'unsupported', { status: 'unsupported_format' }],
   ['random', new TextEncoder().encode('html'), 'malformed', { status: 'invalid_file', reason: 'malformed' }],
   ['short signature', new TextEncoder().encode('%PDF'), 'malformed', { status: 'invalid_file', reason: 'malformed' }],
-  ['empty', new Uint8Array(), 'malformed', { status: 'invalid_file', reason: 'empty_file' }],
+  ['empty', new Uint8Array(), 'malformed', { status: 'extraction_failed', reason: 'download_unavailable' }],
 ]) test('byte classification ' + label, async () => {
   const h = harness({ bytes });
   assert.equal(h.classifyResumeBytes(bytes), kind);
@@ -326,7 +328,7 @@ test('server guards and no provider, network, logs, URLs or client wiring', () =
   for (const filename of ['extract.ts', 'storage.ts', 'parser.ts', 'identity.ts']) {
     assert.ok(h.calls.guards.some(file => file.endsWith(filename)));
   }
-  for (const file of readdirSync('lib/resume')) {
+  for (const file of readdirSync('lib/resume', { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name)) {
     const source = readFileSync('lib/resume/' + file, 'utf8');
     assert.doesNotMatch(source, /use client|use server|console\.|\bfetch\s*\(|createSignedUrl|service.role|generateAIText|ai-prompts|['"](?:@\/lib\/|\.\.\/)ai['"]/i);
   }

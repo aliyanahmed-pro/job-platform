@@ -3,7 +3,8 @@ import 'server-only';
 import { getClaims } from '@/lib/auth/claims';
 import { createClient } from '@/lib/supabase/server';
 import type { ResumeExtractionResult } from '@/lib/types/resume-extraction';
-import { downloadResumeBytes, resolveOwnedResumePath } from './storage';
+import { resolveOwnedResumePath } from './storage';
+import { acquireSnapshot, currentBinding } from './evidence/snapshot';
 import { classifyResumeBytes, parsePDF } from './parser';
 import { hashResumeBytes } from './identity';
 import { normalizeResumeText } from './normalize';
@@ -38,9 +39,16 @@ export async function extractCurrentUserResume(): Promise<ResumeExtractionResult
   if (!path) return { status: 'invalid_file', reason: 'invalid_path' };
 
   try {
-    const downloaded = await downloadResumeBytes(client, path);
-    if (downloaded.status !== 'success') return downloaded;
-    const { bytes } = downloaded;
+    const binding = await currentBinding(client, path);
+    const snapshot = binding ? await acquireSnapshot(client, binding) : null;
+    if (!snapshot) return { status: 'extraction_failed', reason: 'download_unavailable' };
+    return await extractResumeBytes(snapshot.bytes);
+  } catch { return { status: 'extraction_failed', reason: 'download_unavailable' }; }
+}
+
+/** Internal bounded parser for an already acquired exact-generation snapshot. */
+export async function extractResumeBytes(bytes: Uint8Array): Promise<ResumeExtractionResult> {
+  try {
     if (!bytes.length) return { status: 'invalid_file', reason: 'empty_file' };
     const kind = classifyResumeBytes(bytes);
     if (kind === 'unsupported') return { status: 'unsupported_format' };

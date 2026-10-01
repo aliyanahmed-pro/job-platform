@@ -1,4 +1,5 @@
 {
+    "supabase/migrations/202609300001_resume_keyword_evidence.sql":  "afd591cbf66315648d74faad98469a4c572727a260082dd820e44f3f8b354355",
     "supabase/migrations/20260903_profiles.sql":  "2e9ff156c1c3806e325c5d5a40ad5c72a33060e70c148966eb603c4f9fea8a7d",
     "supabase/migrations/20260904_resume_storage.sql":  "8cbdd6ec9c784e19a6e064e7c98d6ee454ff3fd2e531ee7cbda04590c416610d",
     "supabase/migrations/20260907_resume_original_filename.sql":  "020f07b3a7adf857c5a7feac7267c88cb3affd4a70c628351d5f8891671aab1a",

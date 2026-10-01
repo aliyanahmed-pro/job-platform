@@ -93,9 +93,10 @@ function harness({ jobs = rows(45), saved = actions(jobs), owner = 'owner', scor
     'server-only': {},
     '@/lib/auth/claims': { getClaims: async () => owner ? { sub: owner } : null },
     '@/lib/supabase/server': { createClient: async () => db },
-    '@/lib/resume/extract': { extractCurrentUserResume: async () => {
+    '@/lib/resume/evidence/current': { currentResumeEvidence: async () => {
       calls.extractions++;
-      return extraction ?? { status: 'success', text: 'Python SQL ' + SECRET };
+      const result = extraction ?? { status: 'success', text: 'Python SQL ' + SECRET };
+      return result.status === 'success' ? { status: 'success', evidence: loadTs('lib/jobs/keyword-match.ts').deriveResumeKeywordEvidence(result.text) } : result;
     } },
   };
   if (!realScoring) mocks['@/lib/jobs/personalized-match'] = { scoreCurrentUserJobs: async batch => {

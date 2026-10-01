@@ -14,6 +14,7 @@ export interface MatchJobInput {
 export interface KeywordMatchEvidence {
   readonly profileKeywords?: readonly string[] | null;
   readonly resumeText?: string | null;
+  readonly resumeEvidence?: ResumeKeywordEvidence | null;
   readonly experienceLevel?: string | null;
 }
 
@@ -85,7 +86,7 @@ function useful(token: string): boolean {
 }
 
 
-type Level = { rank: number; track: 'general' | 'individual' | 'management' };
+export type Level = { rank: number; track: 'general' | 'individual' | 'management' };
 function structuredLevel(value: unknown): Level | undefined {
   const rank = ['entry', 'mid', 'senior', 'lead'].indexOf(typeof value === 'string' ? value : '');
   return rank < 0 ? undefined : { rank: rank + 1, track: 'general' };
@@ -119,6 +120,37 @@ function resumeLevel(value: unknown): Level | undefined {
   // Conflicting historical statements are ambiguous; never choose a low one to penalize.
   return levels.size === 1 ? [...levels.values()][0] : undefined;
 }
+
+export interface ResumeKeywordEvidence { tokens: string[]; level: Level | null }
+/** Sorted distinct tokens erase prose/order. No text or arbitrary parser fields. */
+export function deriveResumeKeywordEvidence(text: string): ResumeKeywordEvidence | null {
+  return validateResumeKeywordEvidence({
+    tokens: [...new Set(tokens(text, KEYWORD_MATCH_LIMITS.resume).filter(useful))].sort(),
+    level: resumeLevel(text) ?? null,
+  });
+}
+export function validateResumeKeywordEvidence(value: unknown): ResumeKeywordEvidence | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const p = value as Record<string, unknown>;
+  if (Object.keys(p).sort().join(',') !== 'level,tokens' || !Array.isArray(p.tokens) || p.tokens.length > 10000) return null;
+  let size = 0, previous: string | undefined;
+  for (const t of p.tokens) {
+    if (typeof t !== 'string' || t.length < 2 || t.length > 100 || !useful(t)
+      || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:\.[\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*(?:\+\+|#)?$/u.test(t)
+      || t.normalize('NFKC').toLowerCase() !== t || (previous !== undefined && previous >= t)) return null;
+    previous = t; size += t.length;
+  }
+  if (size > 30000) return null;
+  let level: Level | null = null;
+  if (p.level !== null) {
+    if (!p.level || typeof p.level !== 'object' || Array.isArray(p.level)) return null;
+    const l = p.level as Record<string, unknown>;
+    if (Object.keys(l).sort().join(',') !== 'rank,track' || !Number.isInteger(l.rank)
+      || (l.rank as number) < 0 || (l.rank as number) > 4 || !['individual','management'].includes(l.track as string)) return null;
+    level = { rank: l.rank as number, track: l.track as Level['track'] };
+  }
+  return { tokens: [...p.tokens] as string[], level };
+}
 function seniorityFactor(job: MatchJobInput, candidate: Level | undefined): number {
   const required = structuredLevel(job.experienceLevel) ?? titleLevel(job.title);
   if (!candidate || !required) return 1;
@@ -136,10 +168,11 @@ function prepareEvidence(evidence: KeywordMatchEvidence) {
       if (parts.some(useful)) keywords.add(parts.join(' '));
     }
   }
+  const cached = validateResumeKeywordEvidence(evidence.resumeEvidence);
   return {
     keywords: [...keywords],
-    level: structuredLevel(evidence.experienceLevel) ?? resumeLevel(evidence.resumeText),
-    resume: new Set(tokens(evidence.resumeText, KEYWORD_MATCH_LIMITS.resume).filter(useful)),
+    level: structuredLevel(evidence.experienceLevel) ?? cached?.level ?? resumeLevel(evidence.resumeText),
+    resume: new Set(cached?.tokens ?? tokens(evidence.resumeText, KEYWORD_MATCH_LIMITS.resume).filter(useful)),
   };
 }
 
