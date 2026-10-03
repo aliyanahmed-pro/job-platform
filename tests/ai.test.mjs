@@ -25,6 +25,12 @@ function harness(env = configured, responder = () => { throw Error('Unexpected n
     const localRequire = name => {
       if (name === 'server-only') { guards.push(file); return {}; }
       if (name === './ai-prompts') return load('lib/ai-prompts.ts');
+      if (name === './cover-letters/validation') return load('lib/cover-letters/validation.ts');
+      if (name === './cover-letters/provider-policy') return load('lib/cover-letters/provider-policy.ts');
+      if (name === './cover-letters/ai-request') return load('lib/cover-letters/ai-request.ts');
+      if (name === '../ai-prompts') return load('lib/ai-prompts.ts');
+      if (name === './provider-policy') return load('lib/cover-letters/provider-policy.ts');
+      if (name === './validation') return load('lib/cover-letters/validation.ts');
       throw Error('Unexpected import: ' + name);
     };
     const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
@@ -205,8 +211,10 @@ test('provider text remains untrusted text; no rendering or provider metadata es
 });
 test('source guards prevent client use; no secret env names in client modules or logs in AI boundary', () => {
   const h = harness();
-  assert.deepEqual(h.guards, ['lib/ai.ts', 'lib/ai-prompts.ts', 'lib/ai-prompts.ts']);
-  for (const file of ['lib/ai.ts', 'lib/ai-prompts.ts']) {
+  assert.ok(h.guards.includes('lib/ai.ts'));
+  assert.ok(h.guards.includes('lib/cover-letters/ai-request.ts'));
+  assert.ok(h.guards.includes('lib/cover-letters/provider-policy.ts'));
+  for (const file of ['lib/ai.ts', 'lib/ai-prompts.ts', 'lib/cover-letters/ai-request.ts', 'lib/cover-letters/provider-policy.ts']) {
     const source = readFileSync(file, 'utf8');
     assert.match(source, /^import 'server-only';/);
     assert.doesNotMatch(source, /console\.|NEXT_PUBLIC_|dangerouslySetInnerHTML|^['"]use server['"]/m);

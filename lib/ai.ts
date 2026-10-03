@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { buildAIPrompt, type AIPromptInput } from './ai-prompts';
+import { consumeProtectedCoverLetterAIRequest, type ProtectedCoverLetterAIRequest } from './cover-letters/ai-request';
 
 export type AIConfigurationResult = { status: 'configured' } | AIUnavailable;
 export type AIUnavailable = {
@@ -109,12 +110,9 @@ function generatedText(value: unknown): string | null {
 // Internal server helper, NOT a Server Action or public endpoint. Future actions
 // must authenticate/authorize and verify provider retention before sending PII.
 // The only provider-specific protocol mapping belongs here.
-export async function generateAIText(input: AITextGenerationInput): Promise<AITextGenerationResult> {
+async function sendPrompt(prompt: { system: string; user: string }): Promise<AITextGenerationResult> {
   const config = readConfiguration();
   if ('status' in config) return config;
-  const prompt = buildAIPrompt(input);
-  if (!prompt) return failure('invalid_input');
-
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   try {
@@ -146,4 +144,18 @@ export async function generateAIText(input: AITextGenerationInput): Promise<AITe
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Generic text generation remains available to unrelated internal features. */
+export async function generateAIText(input: AITextGenerationInput): Promise<AITextGenerationResult> {
+  const prompt = buildAIPrompt(input);
+  if (!prompt) return failure('invalid_input');
+  return sendPrompt(prompt);
+}
+
+/** Cover-letter transport accepts only an opaque request created after policy approval. */
+export async function generateCoverLetterAIText(request: ProtectedCoverLetterAIRequest): Promise<AITextGenerationResult> {
+  const prompt = consumeProtectedCoverLetterAIRequest(request);
+  if (!prompt) return failure('invalid_input');
+  return sendPrompt(prompt);
 }
