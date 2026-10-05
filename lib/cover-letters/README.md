@@ -29,3 +29,17 @@ Before any authorized live test with personal resume/application context, verify
 Prompt role separation and JSON encoding are defense layers only; they do not guarantee immunity to instructions embedded in stored job or profile text. Output checks are similarly conservative safeguards, not proof of factuality. No personal data should be sent to a model until the provider gate has been explicitly approved and current.
 
 The in-memory rate-limit interface, generation action, context loader, UI, and persistence are intentionally outside this foundation checkpoint.
+
+## Phase 3F-B — Server-side cover-letter application context loader
+
+`lib/cover-letters/context.ts` provides the server-only `loadCoverLetterContext(applicationId: string)` foundation for future cover-letter generation.
+
+- Input is strictly `applicationId` (validated UUID); no caller-submitted resume/job/profile text is accepted. A malformed id returns the canonical `not_found` result rather than a parallel error code.
+- Ownership is enforced via `getClaims()` (`claims.sub`) and the `applications.user_id` equality filter. A missing or foreign application returns `not_found`; a missing owner returns `unauthenticated`.
+- The loader resolves the application (`public.applications`) with its embedded job (`public.jobs` via the `job:jobs(*)` join) and maps only the bounded job fields it needs directly from the row, so it does not couple to the shared discover listing mapper.
+- Profile data is minimized to `profiles.full_name`, `headline`, and `preferred_job_types`. The loader never selects `resume_storage_path`, `preferred_locations`, or `experience_level`.
+- Resume-derived keyword evidence is loaded through the Phase 3E `currentResumeEvidence()` abstraction (`lib/resume/evidence/current.ts`); the loader does not query an evidence table directly, download or parse resume bytes, or bypass the `resume_private` evidence access path. Tokens are sliced to the cover-letter bound before validation. Evidence remains optional: when it is absent or unavailable the loader omits it and the canonical validator reports `resume_evidence_unavailable`.
+- Returned context (`CoverLetterLoaderContext`) extends the shared `CoverLetterPromptSources` and is produced by `prepareCoverLetterPromptSources()`, so canonical validation and deduplicated `CoverLetterNotice` values are the single source of truth. There is no separate notice or error-code system.
+- Failures reuse the existing `CoverLetterErrorCode` set and fixed messages through `createCoverLetterError()`. Expected absence (`not_found`, `job_required`) is distinguished from infrastructure or query failure (`context_unavailable`); the function never throws.
+- No live model call, no external data transmission, no schema change, no RLS change, no UI, no persistence layer, no provider-policy approval bypass.
+- The loader prepares data for the intended architecture: `applicationId → authenticated loader → minimized context → provider-policy approval → protected single-use AI request → future model call`.

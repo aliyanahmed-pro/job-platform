@@ -169,7 +169,10 @@ export function validateCoverLetterDraft(value: unknown): CoverLetterDraftValida
   return { ok: true, value: draft };
 }
 
-export function createCoverLetterError(code: CoverLetterErrorCode): CoverLetterResult {
+/** Canonical failure arm reused by the cover-letter loader and generation action. */
+export type CoverLetterErrorResult = Extract<CoverLetterResult, { status: 'error' }>;
+
+export function createCoverLetterError(code: CoverLetterErrorCode): CoverLetterErrorResult {
   return { status: 'error', code, message: ERROR_MESSAGES[code] };
 }
 
